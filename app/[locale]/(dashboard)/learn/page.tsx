@@ -192,7 +192,7 @@ function LearnPageContent() {
                   authApi.createAnonymous().then((res) => {
                     const normalized = normalizeUser(res.user, "");
                     normalized.onboardingComplete = true;
-                    useAuthStore.getState().login(normalized, res.access_token);
+                    useAuthStore.getState().login(normalized, res.access_token, res.refresh_token);
                     useAnonymousModalStore.getState().openModal("shield");
                   });
                 }}

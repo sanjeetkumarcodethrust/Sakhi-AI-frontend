@@ -45,7 +45,7 @@ export const useChatStore = create<ChatState>()((set) => ({
 
   setTyping: (typing) => set({ isTyping: typing }),
 
-  clearChat: () => set({ messages: [], sessionId: null }),
+  clearChat: () => set({ messages: [], sessionId: null, isTyping: false }),
 
   setSessionId: (id) => set({ sessionId: id }),
 }));

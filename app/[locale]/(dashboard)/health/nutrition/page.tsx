@@ -1,4 +1,5 @@
 "use client";
+import { localDate } from "@/lib/local-date";
 
 import { useState, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
@@ -28,7 +29,7 @@ export default function NutritionPage() {
   const { user } = useAuthStore();
   const token = user ? useAuthStore.getState().token : null;
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
   const [summary, setSummary] = useState<DailyNutritionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

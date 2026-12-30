@@ -48,7 +48,7 @@ function ChatInner() {
   const [inputMode, setInputMode] = useState<"text" | "voice">("text");
   
   const searchParams = useSearchParams();
-  const [guestMsgCount, setGuestMsgCount] = useState(0);
+
 
   // Determine active language from locale or user profile
   const activeLanguage = LOCALE_TO_LANG[locale] || (user?.language ? user.language.toLowerCase() : "english");
@@ -69,7 +69,7 @@ function ChatInner() {
         activeToken = anonRes.access_token;
         const normalized = normalizeUser(anonRes.user, "");
         normalized.onboardingComplete = true;
-        login(normalized, activeToken);
+        login(normalized, activeToken, anonRes.refresh_token);
       } catch {
         useAuthModalStore.getState().openAuthModal("chat");
         return;
@@ -101,6 +101,12 @@ function ChatInner() {
 
   // Refs for scrolling
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setConversations([]);
+    setInput("");
+    setIsSidebarOpen(false);
+  }, [user?.id]);
 
   // Fetch conversations on load
   useEffect(() => {
@@ -166,30 +172,20 @@ function ChatInner() {
         activeToken = anonRes.access_token;
         const normalized = normalizeUser(anonRes.user, "");
         normalized.onboardingComplete = true;
-        login(normalized, activeToken);
+        login(normalized, activeToken, anonRes.refresh_token);
       } catch (anonErr) {
         console.warn("Could not auto-start anonymous mode, falling back:", anonErr);
       }
     }
 
-    // Guest fallback if backend unreachable
     if (!activeToken) {
-      const newCount = guestMsgCount + 1;
-      setGuestMsgCount(newCount);
-
-      setTimeout(() => {
-        const fallbackHindi = `नमस्ते प्यारी सखी! मुझसे अपना सवाल साझा करने के लिए धन्यवाद। मासिक धर्म चक्र, ऐंठन या शारीरिक बदलाव पूरी तरह सामान्य जैविक संकेत हैं।\n\n💡 राहत के उपाय: आराम करें, पेट पर गर्म पानी की सिकाई करें और पर्याप्त पानी पिएं। सखी AI हमेशा आपके साथ है।`;
-        const fallbackEnglish = `Hello dear Sakhi! Thank you for sharing your question with me. During puberty, menstruation, and wellness milestones, bodily sensations like cramps, cycle changes, or emotional shifts are natural biological signals.\n\n💡 Gentle Relief: Rest comfortably, use a warm water compress to ease cramps, and stay well hydrated. You are never alone in this journey.`;
-
-        addMessage({
-          role: "sakhi",
-          content: locale === "hi" ? fallbackHindi : fallbackEnglish,
-        });
-        setTyping(false);
-      }, 700);
+      setTyping(false);
+      setInput(trimmed);
+      useAuthModalStore.getState().openAuthModal("chat");
       return;
     }
 
+    const owner = useAuthStore.getState().user?.id;
     try {
       let detail: import("@/lib/api").ApiConversationDetail;
       if (!sessionId) {
@@ -228,13 +224,19 @@ function ChatInner() {
         if (lastMsg) speak(lastMsg.content);
       }
     } catch (err: unknown) {
+      if (owner !== useAuthStore.getState().user?.id) return;
+      if (err instanceof Error && "status" in err && err.status === 402) {
+        timerStore.openPaywall();
+        setInput(trimmed);
+        return;
+      }
       console.error(err);
       addMessage({
         role: "sakhi",
         content: `I'm having trouble connecting right now. Please try again shortly.`,
       });
     } finally {
-      setTyping(false);
+      if (owner === useAuthStore.getState().user?.id) setTyping(false);
     }
   }
 
@@ -340,7 +342,7 @@ function ChatInner() {
                       authApi.createAnonymous().then((res) => {
                         const normalized = normalizeUser(res.user, "");
                         normalized.onboardingComplete = true;
-                        login(normalized, res.access_token);
+                        login(normalized, res.access_token, res.refresh_token);
                         openAnonymousModal("shield");
                       });
                     }}

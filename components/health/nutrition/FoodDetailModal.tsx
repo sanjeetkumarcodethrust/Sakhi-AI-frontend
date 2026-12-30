@@ -1,4 +1,5 @@
 "use client";
+import { localDate } from "@/lib/local-date";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -28,7 +29,7 @@ const MEAL_ICONS: Record<string, string> = {
 
 export function FoodDetailModal({ food, onLog, onClose, defaultDate }: Props) {
   const t = useTranslations("Nutrition");
-  const today = defaultDate ?? new Date().toISOString().split("T")[0];
+  const today = defaultDate ?? localDate();
 
   const defaultServing = food.serving_options.find((s) => s.is_default) ?? food.serving_options[0];
   const [selectedServing, setSelectedServing] = useState<FoodServingOptionResponse | undefined>(defaultServing);

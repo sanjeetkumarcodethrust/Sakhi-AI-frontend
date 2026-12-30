@@ -442,12 +442,23 @@ export const useNotificationStore = create<NotificationState>()(
     }),
     {
       name: "sakhi-notifications",
+      version: 1,
+      migrate: () => ({} as NotificationState),
       partialize: (state) => ({
-        notifications: state.notifications.slice(0, 50),
-        unreadCount: state.unreadCount,
+
         lastTickTime: state.lastTickTime,
         topicIndex: state.topicIndex,
       }),
     }
   )
 );
+
+if (typeof window !== "undefined") {
+  useAuthStore.subscribe((current, previous) => {
+    if (current.user?.id !== previous.user?.id) {
+      useNotificationStore.setState({
+        notifications: [], unreadCount: 0, activeToast: null, lastTickTime: 0, topicIndex: 0,
+      });
+    }
+  });
+}

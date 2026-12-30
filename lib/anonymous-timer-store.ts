@@ -1,85 +1,27 @@
 "use client";
-
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
-export const DEFAULT_ANONYMOUS_TRIAL_SECONDS = 10 * 60; // 10 minutes free trial
+export const DEFAULT_ANONYMOUS_TRIAL_SECONDS = 600;
+const initial = { secondsRemaining: 0, isExpired: false, isPaid: false, isPaywallOpen: false, deadline: 0 };
 
-interface AnonymousTimerState {
-  totalTrialSeconds: number;
-  secondsRemaining: number;
-  isExpired: boolean;
-  isPaid: boolean;
-  isPaywallOpen: boolean;
-  selectedPlan: "monthly" | "annual";
-  
-  // Actions
+export const useAnonymousTimerStore = create<typeof initial & {
+  sync: (access: { paid: boolean; remaining: number }) => void;
+  clear: () => void;
   tick: () => void;
   openPaywall: () => void;
   closePaywall: () => void;
-  setSelectedPlan: (plan: "monthly" | "annual") => void;
-  markPaid: () => void;
-  resetTrial: () => void;
-  checkAndTriggerExpiration: () => boolean;
-}
-
-export const useAnonymousTimerStore = create<AnonymousTimerState>()(
-  persist(
-    (set, get) => ({
-      totalTrialSeconds: DEFAULT_ANONYMOUS_TRIAL_SECONDS,
-      secondsRemaining: DEFAULT_ANONYMOUS_TRIAL_SECONDS,
-      isExpired: false,
-      isPaid: false,
-      isPaywallOpen: false,
-      selectedPlan: "monthly",
-
-      tick: () => {
-        const { isPaid, secondsRemaining } = get();
-        if (isPaid) return;
-
-        if (secondsRemaining <= 1) {
-          set({ secondsRemaining: 0, isExpired: true });
-        } else {
-          set({ secondsRemaining: secondsRemaining - 1 });
-        }
-      },
-
-      openPaywall: () => set({ isPaywallOpen: true }),
-      closePaywall: () => set({ isPaywallOpen: false }),
-      setSelectedPlan: (plan) => set({ selectedPlan: plan }),
-
-      markPaid: () =>
-        set({
-          isPaid: true,
-          isExpired: false,
-          isPaywallOpen: false,
-        }),
-
-      resetTrial: () =>
-        set({
-          secondsRemaining: DEFAULT_ANONYMOUS_TRIAL_SECONDS,
-          isExpired: false,
-          isPaid: false,
-        }),
-
-      checkAndTriggerExpiration: () => {
-        const { isPaid, secondsRemaining } = get();
-        if (isPaid) return false;
-        if (secondsRemaining <= 0) {
-          set({ isExpired: true, isPaywallOpen: true });
-          return true;
-        }
-        return false;
-      },
-    }),
-    {
-      name: "sakhi-anon-timer",
-      partialize: (state) => ({
-        secondsRemaining: state.secondsRemaining,
-        isExpired: state.isExpired,
-        isPaid: state.isPaid,
-        selectedPlan: state.selectedPlan,
-      }),
-    }
-  )
-);
+}>((set) => ({
+  ...initial,
+  clear: () => set(initial),
+  sync: ({ paid, remaining }) => set({
+    isPaid: paid, secondsRemaining: remaining, isExpired: !paid && !remaining,
+    deadline: Date.now() + remaining * 1000, ...(paid && { isPaywallOpen: false }),
+  }),
+  tick: () => set(({ deadline, isPaid }) => {
+    if (!deadline || isPaid) return {};
+    const secondsRemaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    return { secondsRemaining, isExpired: !secondsRemaining };
+  }),
+  openPaywall: () => set({ isPaywallOpen: true }),
+  closePaywall: () => set({ isPaywallOpen: false }),
+}));

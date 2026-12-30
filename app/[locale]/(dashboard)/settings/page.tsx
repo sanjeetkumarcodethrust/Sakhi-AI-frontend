@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { authApi } from "@/lib/api";
 import { useAuthStore, type SupportedLanguage } from "@/lib/auth-store";
 import { useAnonymousModalStore } from "@/lib/anonymous-modal-store";
 import { getHighContrast, setHighContrast } from "@/components/accessibility/AccessibilityInit";
@@ -39,7 +40,18 @@ export default function SettingsPage() {
     setHighContrastState(getHighContrast());
   }, []);
 
-  function handleSaveLang() {
+  const [saveError, setSaveError] = useState("");
+  async function handleSaveLang() {
+    const token = useAuthStore.getState().token;
+    if (!token) return;
+    setSaveError("");
+    setSaved(false);
+    try {
+      await authApi.updateProfile(token, { preferred_language: selectedLang });
+    } catch {
+      setSaveError("Unable to save language. Please try again.");
+      return;
+    }
     updateUser({ language: selectedLang });
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -55,6 +67,7 @@ export default function SettingsPage() {
       <h1 className="mb-2 font-display text-3xl font-bold text-ink">{t("title")}</h1>
       <p className="mb-8 text-sm text-ink/60">{t("subtitle")}</p>
 
+      {saveError && <p role="alert">{saveError}</p>}
       {saved && (
         <div className="mb-6 rounded-2xl border border-moss/30 bg-mint px-4 py-3 text-sm font-medium text-moss" role="status">
           {t("saved")}

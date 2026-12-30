@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 import { authApi } from "@/lib/api";
-import { demoDelay, isDemoMode, normalizeUser } from "@/lib/api-config";
+import { normalizeUser } from "@/lib/api-config";
 import { useAuthStore, type SupportedLanguage } from "@/lib/auth-store";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { SUPPORTED_LANGUAGES } from "@/components/layout/LanguageSelector";
@@ -87,29 +87,10 @@ export default function RegisterPage() {
     try {
       document.cookie = `NEXT_LOCALE=${form.language}; path=/; max-age=31536000; SameSite=Lax`;
 
-      if (isDemoMode()) {
-        await demoDelay(1000);
-        login(
-          {
-            id: "demo-1",
-            name: form.name.trim(),
-            email: form.email.trim(),
-            ageGroup: "18+",
-            language: form.language,
-            role: "user",
-            onboardingComplete: false,
-          },
-          "demo-token-123"
-        );
-        const redirectPath = form.language === "en" ? "/onboarding" : `/${form.language}/onboarding`;
-        window.location.href = redirectPath;
-        return;
-      }
-
       const res = await authApi.register(form.name.trim(), form.email.trim(), form.password, form.language);
       const normalized = normalizeUser(res.user, form.email.trim());
       normalized.language = form.language;
-      login(normalized, res.access_token);
+      login(normalized, res.access_token, res.refresh_token);
       const redirectPath = form.language === "en" ? "/onboarding" : `/${form.language}/onboarding`;
       window.location.href = redirectPath;
     } catch (err: unknown) {

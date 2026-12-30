@@ -2,9 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  esbuild: {
-    jsx: 'automatic',
-    jsxImportSource: 'react',
+  oxc: { jsx: { runtime: 'automatic' },
   },
   resolve: {
     alias: {

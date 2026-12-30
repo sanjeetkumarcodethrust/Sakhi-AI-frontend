@@ -17,7 +17,7 @@ type WellnessPlan = {
   created_at: string;
 };
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sakhi.ai";
+import { request } from "@/lib/api";
 
 export function MyWellnessPlanCard() {
   const { token } = useAuthStore();
@@ -29,11 +29,7 @@ export function MyWellnessPlanCard() {
     if (!token) return;
     try {
       setLoading(true);
-      const res = await fetch(`${BASE_URL}/wellness/plans`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error("Failed");
-      const data = await res.json();
+      const data = await request<WellnessPlan[]>("/wellness/plans", { token });
       setPlans(data);
     } catch (err) {
       console.error(err);
@@ -47,16 +43,7 @@ export function MyWellnessPlanCard() {
     if (!token) return;
     try {
       setLoading(true);
-      const res = await fetch(`${BASE_URL}/wellness/plans/generate`, {
-        method: "POST",
-        headers: { 
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({})
-      });
-      if (!res.ok) throw new Error("Failed");
-      const data = await res.json();
+      const data = await request<WellnessPlan[]>("/wellness/plans/generate", { method: "POST", token, body: {} });
       setPlans(data);
     } catch (err) {
       console.error(err);
@@ -69,15 +56,7 @@ export function MyWellnessPlanCard() {
   const updateStatus = async (id: string, status: string) => {
     if (!token) return;
     try {
-      const res = await fetch(`${BASE_URL}/wellness/plans/${id}`, {
-        method: "PATCH",
-        headers: { 
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ status })
-      });
-      if (!res.ok) throw new Error("Failed");
+      await request("/wellness/plans/" + id, { method: "PATCH", token, body: { status } });
       // Remove from list if completed or skipped
       setPlans(plans.filter((p) => p.id !== id));
     } catch (err) {

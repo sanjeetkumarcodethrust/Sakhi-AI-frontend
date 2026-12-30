@@ -1,4 +1,5 @@
 "use client";
+import { localDate } from "@/lib/local-date";
 
 import { useTranslations } from "next-intl";
 import { useState, useEffect, useCallback } from "react";
@@ -38,7 +39,7 @@ export function HealthDashboard({ data }: Props) {
 
   useEffect(() => {
     if (!token) return;
-    const today = new Date().toISOString().split("T")[0];
+    const today = localDate();
     nutritionApi
       .getTodaySummary(token, today)
       .then((s) => {
@@ -53,7 +54,7 @@ export function HealthDashboard({ data }: Props) {
 
   const fetchEnergy = useCallback(() => {
     if (!token) return;
-    const today = new Date().toISOString().split("T")[0];
+    const today = localDate();
     energyApi.getTodaySummary(token, today)
       .then(setEnergySummary)
       .catch(console.error);

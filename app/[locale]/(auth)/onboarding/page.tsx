@@ -1,4 +1,5 @@
 "use client";
+import { localDate } from "@/lib/local-date";
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
@@ -25,10 +26,10 @@ import { useAuthStore, type SupportedLanguage, type AgeGroup } from "@/lib/auth-
 import { useAnonymousModalStore } from "@/lib/anonymous-modal-store";
 import {
   authApi,
-  cycleApi,
-  healthApi,
+  request,
 } from "@/lib/api";
-import { isDemoMode, normalizeUser } from "@/lib/api-config";
+import { ageOn } from "@/lib/local-date";
+import { normalizeUser, safeRedirect } from "@/lib/api-config";
 
 // Preset Language List
 const LANGUAGES: { value: SupportedLanguage; label: string; native: string }[] = [
@@ -110,7 +111,7 @@ function FloStepper({
 function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = searchParams?.get("redirect") || "/health/tracker";
+  const redirectTarget = safeRedirect(searchParams?.get("redirect")) || "/health/tracker";
 
   const { user, token, login, completeOnboarding, isAuthenticated } = useAuthStore();
   const openAnonymousModal = useAnonymousModalStore((s) => s.openModal);
@@ -122,10 +123,7 @@ function OnboardingContent() {
   // Step 1: Goal
   const [goal, setGoal] = useState("cycle");
 
-  // Step 2: Birth Year & Month
-  const currentYear = new Date().getFullYear();
-  const [birthYear, setBirthYear] = useState(2000);
-  const [birthMonth, setBirthMonth] = useState("05");
+  const [birthDate, setBirthDate] = useState("");
 
   // Step 3: Regularity
   const [regularity, setRegularity] = useState("regular");
@@ -135,7 +133,7 @@ function OnboardingContent() {
   const [periodDuration, setPeriodDuration] = useState(5);
 
   // Step 5: Last Period Date
-  const defaultLastPeriod = new Date(Date.now() - 14 * 86400000).toISOString().split("T")[0];
+  const defaultLastPeriod = localDate(new Date(Date.now() - 14 * 86400000));
   const [lastPeriodDate, setLastPeriodDate] = useState(defaultLastPeriod);
 
   // Step 6: Flow & Cramp Severity
@@ -143,10 +141,10 @@ function OnboardingContent() {
   const [crampSeverity, setCrampSeverity] = useState("moderate");
 
   // Step 7: Physical PMS Symptoms
-  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(["cramps", "bloating"]);
+  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
 
   // Step 8: Mood & Emotional Well-being
-  const [selectedMoods, setSelectedMoods] = useState<string[]>(["calm", "mood_swings"]);
+  const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
 
   // Step 9: Sleep & Daily Stress
   const [sleepDuration, setSleepDuration] = useState("6-8");
@@ -160,12 +158,12 @@ function OnboardingContent() {
   const [email, setEmail] = useState(user?.email || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [language, setLanguage] = useState<SupportedLanguage>("en");
+  const [language, setLanguage] = useState<SupportedLanguage>(user?.language ?? "en");
 
   // Age calculations
-  const calculatedAge = currentYear - birthYear;
-  const computedAgeGroup: AgeGroup =
-    calculatedAge <= 13 ? "10-13" : calculatedAge <= 18 ? "14-18" : "18+";
+  const calculatedAge = ageOn(birthDate);
+  const eligible = calculatedAge !== null && calculatedAge >= 14 && calculatedAge <= 120;
+  const computedAgeGroup: AgeGroup = calculatedAge !== null && calculatedAge < 18 ? "14-18" : "18+";
 
   // Helpers for multi-select
   const toggleSymptom = (id: string) => {
@@ -203,256 +201,57 @@ function OnboardingContent() {
     }
   };
 
-  // Submit Handler
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg("");
-
-    if (!name.trim()) {
-      setErrorMsg("Please enter your name.");
-      return;
-    }
-
-    if (!isAuthenticated) {
-      if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) {
-        setErrorMsg("Please enter a valid email address.");
-        return;
-      }
-      if (!password || password.length < 8) {
-        setErrorMsg("Password must be at least 8 characters long.");
-        return;
-      }
-    }
-
+  async function save(anonymous: boolean) {
+    if (loading || !eligible) return;
     setLoading(true);
-
+    setErrorMsg("");
     try {
       let activeToken = token;
-      const activeEmail = email.trim();
-
-      // 1. Register user if not already authenticated
-      if (!isAuthenticated || !activeToken) {
-        if (isDemoMode()) {
-          activeToken = "demo-token-" + Date.now();
-          login(
-            {
-              id: "demo-user-" + Date.now(),
-              name: name.trim(),
-              email: activeEmail,
-              ageGroup: computedAgeGroup,
-              language,
-              role: "user",
-              onboardingComplete: true,
-            },
-            activeToken
-          );
-        } else {
-          try {
-            const regRes = await authApi.register(name.trim(), activeEmail, password);
-            activeToken = regRes.access_token;
-            const normalized = normalizeUser(regRes.user, activeEmail);
-            normalized.onboardingComplete = true;
-            login(normalized, activeToken);
-          } catch (regErr: unknown) {
-            const msg = regErr instanceof Error ? regErr.message : "Registration failed";
-            if (
-              msg.toLowerCase().includes("already registered") ||
-              msg.toLowerCase().includes("exists") ||
-              msg.toLowerCase().includes("conflict")
-            ) {
-              setErrorMsg("An account with this email already exists. Please click 'Log in directly' below.");
-              setLoading(false);
-              return;
-            }
-            if (msg.toLowerCase().includes("password") || msg.toLowerCase().includes("8 characters")) {
-              setErrorMsg("Password must be at least 8 characters.");
-              setLoading(false);
-              return;
-            }
-            console.warn("Backend registration fallback to local state:", regErr);
-            activeToken = "local-token-" + Date.now();
-            login(
-              {
-                id: "user-" + Date.now(),
-                name: name.trim(),
-                email: activeEmail,
-                ageGroup: computedAgeGroup,
-                language,
-                role: "user",
-                onboardingComplete: true,
-              },
-              activeToken
-            );
-          }
-        }
+      if (!activeToken) {
+        const session = anonymous
+          ? await authApi.createAnonymous(language)
+          : await authApi.register(name.trim(), email.trim(), password, language);
+        activeToken = session.access_token;
+        login({ ...normalizeUser(session.user), onboardingComplete: false }, activeToken, session.refresh_token);
+        setPassword("");
+      } else if (!anonymous) {
+        await authApi.updateProfile(activeToken, { name: name.trim(), preferred_language: language });
       }
-
-      // 2. Sync clinical data to backend (if token valid)
-      if (activeToken && !activeToken.startsWith("local-") && !activeToken.startsWith("demo-")) {
-        // Step 2a: Create Health Profile first
-        try {
-          const clampedYear = Math.max(1950, Math.min(new Date().getFullYear() - 14, birthYear));
-          const dobString = `${clampedYear}-${birthMonth}-15`;
-          await healthApi.createProfile(
-            {
-              date_of_birth: dobString,
-              biological_sex: "FEMALE",
-              activity_level: "MODERATE",
-              diet_type: "OTHER",
-              cycle_tracking_enabled: true,
-              nutrition_tracking_enabled: true,
-              activity_tracking_enabled: true,
-            },
-            activeToken
-          );
-        } catch (profileErr) {
-          console.warn("Health profile note:", profileErr);
-        }
-
-        // Step 2b: Log initial baseline period
-        try {
-          await cycleApi.logPeriod(activeToken, {
-            start_date: lastPeriodDate,
-            flow: flowLevel,
-            notes: `Sakhi questionnaire baseline. Cycle: ${cycleLength}d, Period: ${periodDuration}d, Cramps: ${crampSeverity}`,
-          });
-        } catch (cycleErr) {
-          console.warn("Period baseline note:", cycleErr);
-        }
-
-        // Step 2c: Update profile name & language
-        try {
-          await authApi.updateProfile(activeToken, {
-            name: name.trim(),
-            preferred_language: language,
-          });
-        } catch (updateErr) {
-          console.warn("Profile update note:", updateErr);
-        }
-
-        // Step 2d: Save reported health conditions
-        const conditionMap: Record<string, { code: string; label: string }> = {
+      const conditionMap: Record<string, { code: string; label: string }> = {
           PCOS: { code: "PCOS_PCOD", label: "PCOS / PCOD" },
           ENDOMETRIOSIS: { code: "ENDOMETRIOSIS", label: "Endometriosis" },
           THYROID: { code: "HYPOTHYROID", label: "Thyroid Condition" },
           ANEMIA: { code: "ANEMIA", label: "Anemia / Iron Deficiency" },
         };
 
-        for (const condKey of selectedConditions) {
-          if (condKey in conditionMap) {
-            try {
-              await healthApi.addCondition(
-                {
-                  condition_code: conditionMap[condKey].code,
-                  display_name: conditionMap[condKey].label,
-                  notes: "Self-reported during Sakhi onboarding questionnaire",
-                },
-                activeToken
-              );
-            } catch (condErr) {
-              console.warn("Condition sync note:", condErr);
-            }
-          }
-        }
-      }
-
-      // 3. Mark complete in local auth store
-      completeOnboarding(computedAgeGroup, language, name.trim());
-
-      // 4. Open Tracker / destination
+      const notes = JSON.stringify({
+        goal, regularity, cycleLength, periodDuration, crampSeverity, sleepDuration, stressLevel,
+        symptoms: selectedSymptoms, moods: selectedMoods,
+      });
+      await request("/health-profile/onboarding", {
+        method: "POST", token: useAuthStore.getState().token ?? activeToken,
+        body: {
+          profile: { date_of_birth: birthDate, biological_sex: "FEMALE", activity_level: "MODERATE", diet_type: "OTHER" },
+          period: { start_date: lastPeriodDate, flow: flowLevel, notes },
+          conditions: selectedConditions.filter(key => key in conditionMap).map(key => ({
+            condition_code: conditionMap[key].code, display_name: conditionMap[key].label,
+          })),
+        },
+      });
+      completeOnboarding(computedAgeGroup, language, anonymous ? "Anonymous Friend" : name.trim());
+      if (anonymous) openAnonymousModal("shield");
       router.push(redirectTarget);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Something went wrong. Please try again.";
-      setErrorMsg(msg);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Setup failed. Please retry.");
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const handleAnonymousSubmit = async () => {
-    setLoading(true);
-    setErrorMsg("");
-
-    try {
-      // 1. Create Sakhi AI anonymous session
-      const anonRes = await authApi.createAnonymous();
-      const activeToken = anonRes.access_token;
-      const normalized = normalizeUser(anonRes.user, "");
-      normalized.onboardingComplete = true;
-      login(normalized, activeToken);
-
-      // 2. Sync clinical metrics under anonymous session
-      if (activeToken && !activeToken.startsWith("local-") && !activeToken.startsWith("demo-")) {
-        try {
-          const clampedYear = Math.max(1950, Math.min(new Date().getFullYear() - 14, birthYear));
-          const dobString = `${clampedYear}-${birthMonth}-15`;
-          await healthApi.createProfile(
-            {
-              date_of_birth: dobString,
-              biological_sex: "FEMALE",
-              activity_level: "MODERATE",
-              diet_type: "OTHER",
-              cycle_tracking_enabled: true,
-              nutrition_tracking_enabled: true,
-              activity_tracking_enabled: true,
-            },
-            activeToken
-          );
-        } catch (profileErr) {
-          console.warn("Health profile note:", profileErr);
-        }
-
-        try {
-          await cycleApi.logPeriod(activeToken, {
-            start_date: lastPeriodDate,
-            flow: flowLevel,
-            notes: `Sakhi questionnaire baseline. Cycle: ${cycleLength}d, Period: ${periodDuration}d, Cramps: ${crampSeverity}`,
-          });
-        } catch (cycleErr) {
-          console.warn("Period baseline note:", cycleErr);
-        }
-
-        // Save reported health conditions
-        const conditionMap: Record<string, { code: string; label: string }> = {
-          PCOS: { code: "PCOS_PCOD", label: "PCOS / PCOD" },
-          ENDOMETRIOSIS: { code: "ENDOMETRIOSIS", label: "Endometriosis" },
-          THYROID: { code: "HYPOTHYROID", label: "Thyroid Condition" },
-          ANEMIA: { code: "ANEMIA", label: "Anemia / Iron Deficiency" },
-        };
-
-        for (const condKey of selectedConditions) {
-          if (condKey in conditionMap) {
-            try {
-              await healthApi.addCondition(
-                {
-                  condition_code: conditionMap[condKey].code,
-                  display_name: conditionMap[condKey].label,
-                  notes: "Self-reported during Sakhi onboarding questionnaire",
-                },
-                activeToken
-              );
-            } catch (condErr) {
-              console.warn("Condition sync note:", condErr);
-            }
-          }
-        }
-      }
-
-      // 3. Mark complete in local auth store
-      completeOnboarding(computedAgeGroup, language, "Anonymous Friend");
-
-      // 4. Open Shield Center to show Recovery Key
-      openAnonymousModal("shield");
-
-      // 5. Navigate to tracker
-      router.push(redirectTarget);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to initialize anonymous mode. Please try again.";
-      setErrorMsg(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void save(!!user?.isAnonymous);
+  }
 
   return (
     <main className="min-h-screen bg-[#FFFDFB] flex flex-col justify-between py-6 px-4 sm:px-6 lg:px-8">
@@ -615,72 +414,16 @@ function OnboardingContent() {
               </div>
 
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink/70 mb-1.5">
-                      Year of Birth
-                    </label>
-                    <select
-                      value={birthYear}
-                      onChange={(e) => setBirthYear(parseInt(e.target.value))}
-                      className="w-full rounded-2xl border border-peach bg-cream/40 px-3.5 py-3 text-sm font-bold text-ink focus:border-berry focus:bg-white focus:outline-none"
-                    >
-                      {Array.from({ length: 60 }).map((_, i) => {
-                        const y = currentYear - 10 - i;
-                        return (
-                          <option key={y} value={y}>
-                            {y} ({currentYear - y} yrs)
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink/70 mb-1.5">
-                      Birth Month
-                    </label>
-                    <select
-                      value={birthMonth}
-                      onChange={(e) => setBirthMonth(e.target.value)}
-                      className="w-full rounded-2xl border border-peach bg-cream/40 px-3.5 py-3 text-sm font-bold text-ink focus:border-berry focus:bg-white focus:outline-none"
-                    >
-                      {[
-                        { num: "01", name: "January" },
-                        { num: "02", name: "February" },
-                        { num: "03", name: "March" },
-                        { num: "04", name: "April" },
-                        { num: "05", name: "May" },
-                        { num: "06", name: "June" },
-                        { num: "07", name: "July" },
-                        { num: "08", name: "August" },
-                        { num: "09", name: "September" },
-                        { num: "10", name: "October" },
-                        { num: "11", name: "November" },
-                        { num: "12", name: "December" },
-                      ].map((m) => (
-                        <option key={m.num} value={m.num}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-peach/40 bg-cream/30 p-4 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="text-ink/60">Calculated Biological Age:</span>
-                    <span className="font-bold text-ink ml-1.5">{calculatedAge} Years Old</span>
-                  </div>
-                  <span className="rounded-full bg-berry/10 px-2.5 py-1 text-[11px] font-bold text-berry">
-                    {computedAgeGroup} Tier
-                  </span>
-                </div>
+                <label className="block text-sm font-semibold">Date of birth
+                  <input type="date" value={birthDate} max={localDate()}
+                    onChange={event => setBirthDate(event.target.value)}
+                    className="mt-2 block w-full rounded-xl border border-peach p-3" />
+                </label>
+                {birthDate && <p role="status">{eligible ? "Age " + calculatedAge : "Health tracking requires age 14 or older. Please check your date of birth."}</p>}
               </div>
-
               <button
                 type="button"
-                onClick={() => setStep(3)}
+                disabled={!eligible} onClick={() => setStep(3)}
                 className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
               >
                 <span>Continue</span>
@@ -836,7 +579,7 @@ function OnboardingContent() {
                   </label>
                   <input
                     type="date"
-                    max={new Date().toISOString().split("T")[0]}
+                    max={localDate()}
                     value={lastPeriodDate}
                     onChange={(e) => setLastPeriodDate(e.target.value)}
                     className="w-full rounded-xl border border-peach bg-cream/40 px-4 py-3 text-base font-bold text-ink focus:border-berry focus:bg-white focus:outline-none"
@@ -1266,7 +1009,7 @@ function OnboardingContent() {
               <div className="rounded-2xl border border-peach/70 bg-linear-to-br from-cream/60 via-[#FFF9FA] to-blush/30 p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-ink border-b border-peach/30 pb-2">
                   <span>Calculated Cycle Metrics</span>
-                  <span className="text-berry">Phase: Follicular / Day 14</span>
+
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div className="bg-white/90 p-2.5 rounded-xl border border-peach/30">
@@ -1305,7 +1048,7 @@ function OnboardingContent() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="w-full rounded-2xl border border-peach bg-cream/30 pl-10 pr-4 py-2.5 text-sm text-ink font-medium focus:border-berry focus:bg-white focus:outline-none shadow-2xs"
-                      required
+                      required={!user?.isAnonymous}
                     />
                   </div>
                 </div>
@@ -1413,7 +1156,7 @@ function OnboardingContent() {
 
                   <button
                     type="button"
-                    onClick={handleAnonymousSubmit}
+                    onClick={() => void save(true)}
                     disabled={loading}
                     className="w-full rounded-2xl border-2 border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-800 p-3.5 transition-all text-left flex items-center justify-between gap-3 group"
                   >

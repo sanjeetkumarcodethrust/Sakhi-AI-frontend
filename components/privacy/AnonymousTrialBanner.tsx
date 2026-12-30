@@ -10,11 +10,13 @@ import {
   KeyRound,
   CheckCircle2,
 } from "lucide-react";
+import { request } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { useAnonymousTimerStore } from "@/lib/anonymous-timer-store";
 import { useAnonymousModalStore } from "@/lib/anonymous-modal-store";
 
 export function AnonymousTrialBanner() {
+  const token = useAuthStore(s => s.token);
   const user = useAuthStore((s) => s.user);
   const togglePanicBlur = useAuthStore((s) => s.togglePanicBlur);
 
@@ -27,6 +29,18 @@ export function AnonymousTrialBanner() {
   } = useAnonymousTimerStore();
 
   const openShieldModal = useAnonymousModalStore((s) => s.openModal);
+
+  useEffect(() => {
+    if (!user?.isAnonymous || !token) return;
+    let active = true;
+    const load = () => request<{remaining: number; paid: boolean}>("/subscriptions/access", { token })
+      .then(result => { if (active) useAnonymousTimerStore.getState().sync(result); })
+      .catch(() => { if (active) useAnonymousTimerStore.getState().sync({ remaining: 0, paid: false }); });
+    void load();
+    const poll = setInterval(load, 30000);
+    window.addEventListener("focus", load);
+    return () => { active = false; clearInterval(poll); window.removeEventListener("focus", load); };
+  }, [user?.isAnonymous, token]);
 
   // Active countdown timer when in anonymous mode
   const isAnonymous = user?.isAnonymous ?? false;
@@ -71,7 +85,7 @@ export function AnonymousTrialBanner() {
         </span>
         <span className="hidden sm:inline text-white/60">•</span>
         <span className="hidden sm:inline text-white/80">
-          Zero personal data stored
+          No email required to start
         </span>
       </div>
 

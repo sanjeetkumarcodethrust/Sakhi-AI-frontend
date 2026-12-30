@@ -1,4 +1,5 @@
 'use client';
+import { localDate } from "@/lib/local-date";
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { ActivityTodayCard } from './ActivityTodayCard';
@@ -14,7 +15,7 @@ export function HealthActivityDashboard() {
   const fetchSummary = useCallback(async () => {
     if (!token) return;
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const data = await energyApi.getTodaySummary(token, today);
       setSummary(data.activity_summary);
     } catch (err) {

@@ -146,8 +146,6 @@ export default function HomePage() {
   const { openAuthModal } = useAuthModalStore();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLanguage, setSelectedLanguage] = useState("English");
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
 
   // Hero Companion Audio state
   const [heroAudioPlaying, setHeroAudioPlaying] = useState(false);

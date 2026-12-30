@@ -1,5 +1,7 @@
 "use client";
 
+import { useAnonymousTimerStore } from "./anonymous-timer-store";
+import { useChatStore } from "./chat-store";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -9,7 +11,7 @@ const setLocaleCookie = (locale: string) => {
   }
 };
 
-export type AgeGroup = "10-13" | "14-18" | "18+" | "caregiver";
+export type AgeGroup = "unknown" | "10-13" | "14-18" | "18+" | "caregiver";
 export type SupportedLanguage =
   | "en"
   | "hi"
@@ -38,11 +40,12 @@ export interface User {
 interface AuthState {
   user: User | null;
   token: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   isPanicBlurred: boolean;
   // Actions
-  login: (user: User, token: string) => void;
+  login: (user: User, token: string, refreshToken?: string | null) => void;
   logout: () => void;
   updateUser: (updates: Partial<User>) => void;
   setLoading: (loading: boolean) => void;
@@ -56,15 +59,32 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       token: null,
+      refreshToken: null,
       isAuthenticated: false,
       isLoading: false,
       isPanicBlurred: false,
 
-      login: (user, token) =>
-        set({ user, token, isAuthenticated: true, isLoading: false }),
+      login: (user, token, refreshToken = null) => {
+        useChatStore.getState().clearChat();
+        useAnonymousTimerStore.getState().clear();
+        setLocaleCookie(user.language);
+        set({ user, token, refreshToken, isAuthenticated: true, isLoading: false });
+      },
 
-      logout: () =>
-        set({ user: null, token: null, isAuthenticated: false }),
+      logout: () => {
+        const { token, refreshToken } = useAuthStore.getState();
+        useChatStore.getState().clearChat();
+        useAnonymousTimerStore.getState().clear();
+        set({ user: null, token: null, refreshToken: null, isAuthenticated: false, isLoading: false });
+        if (token) {
+          const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+          void fetch(base + "/auth/logout", {
+            method: "POST", keepalive: true,
+            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+            body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : null),
+          }).catch(() => console.warn("Server logout could not be confirmed."));
+        }
+      },
 
       updateUser: (updates) =>
         set((state) => {
@@ -98,6 +118,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         user: state.user,
         token: state.token,
+        refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
       }),
     }

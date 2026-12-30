@@ -1,4 +1,4 @@
-import type { User } from "./auth-store";
+import { useAuthStore, type User } from "./auth-store";
 import { ApiError } from "./api-config";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -21,27 +21,32 @@ export interface ChatResponse {
   sessionId: string;
 }
 
-export interface ProgressResponse {
-  completedModules: string[];
-  streakDays: number;
-  totalPoints: number;
+let renewal: { token: string; promise: Promise<string> } | undefined;
+
+function renew(token: string, refresh: string) {
+  if (renewal?.token === token) return renewal.promise;
+  const promise = request<AuthResponse>("/auth/refresh", {
+    method: "POST", body: { refresh_token: refresh },
+  }).then((session) => {
+    if (useAuthStore.getState().token !== token) throw new ApiError("Session changed.");
+    useAuthStore.setState({ token: session.access_token, refreshToken: session.refresh_token ?? null });
+    return session.access_token;
+  }).catch((error) => {
+    if (error.status === 401 && useAuthStore.getState().token === token) useAuthStore.getState().logout();
+    throw error;
+  }).finally(() => {
+    if (renewal?.token === token) renewal = undefined;
+  });
+  renewal = { token, promise };
+  return promise;
 }
 
-export interface LearnModule {
-  slug: string;
-  title: string;
-  desc: string;
-  lessons: number;
-  duration: string;
-  progress: number;
-}
-
-async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(endpoint: string, options: RequestOptions = {}, retry = true): Promise<T> {
   const { method = "GET", body, token } = options;
 
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
+  const initial = useAuthStore.getState();
+  const multipart = body instanceof FormData;
+  const headers: Record<string, string> = multipart ? {} : { "Content-Type": "application/json" };
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -52,12 +57,25 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     res = await fetch(`${BASE_URL}${endpoint}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: multipart ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError("Unable to reach the server. Check your connection.");
   }
 
+  if (token && token === initial.token) {
+    const current = useAuthStore.getState();
+    if (initial.user?.id !== current.user?.id) throw new ApiError("Session changed.");
+    if (res.status === 401 && retry) {
+      if (current.token && current.token !== token) return request<T>(endpoint, { ...options, token: current.token }, false);
+      if (current.refreshToken) {
+        const next = await renew(token, current.refreshToken);
+        return request<T>(endpoint, { ...options, token: next }, false);
+      }
+      current.logout();
+    }
+  }
+  if (res.status === 204 || res.status === 205) return undefined as T;
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
     let errorMsg = errorData.message;
@@ -77,7 +95,11 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     throw new ApiError(errorMsg ?? `Request failed (${res.status})`, res.status);
   }
 
-  return res.json() as Promise<T>;
+  const data = await res.json() as T;
+  if (token && token === initial.token && useAuthStore.getState().user?.id !== initial.user?.id) {
+    throw new ApiError("Session changed.");
+  }
+  return data;
 }
 
 export const authApi = {
@@ -93,11 +115,14 @@ export const authApi = {
       body: { name, email, password, ...(preferred_language ? { preferred_language } : {}) },
     }),
 
-  loginWithGoogle: (data: { credential?: string; code?: string; email?: string; name?: string; picture?: string }) =>
+  loginWithGoogle: (data: { credential: string }) =>
     request<AuthResponse>("/auth/google", {
       method: "POST",
       body: data,
     }),
+
+  resetPassword: (token: string, password: string) =>
+    request<void>("/auth/reset-password", { method: "POST", body: { token, password } }),
 
   forgotPassword: (email: string) =>
     request<{ message: string }>("/auth/forgot-password", {
@@ -205,13 +230,13 @@ export const chatApi = {
   },
   transcribeVoice: async (audioBlob: Blob, token: string, language?: string) => {
     const formData = new FormData();
-    formData.append("file", audioBlob, "recording.webm");
+    formData.append("file", audioBlob, audioBlob.type.includes("mp4") ? "recording.mp4" : "recording.webm");
     if (language) {
       formData.append("language", language);
     }
     return request<{ text: string; language: string }>("/chat/voice/transcribe", {
       method: "POST",
-      body: formData, // the fetch wrapper should correctly NOT set Content-Type if body is FormData
+      body: formData,
       token,
     });
   },
@@ -219,18 +244,6 @@ export const chatApi = {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const learnApi = {
-  getModules: (token: string) =>
-    request<{ modules: any[] }>("/learn/modules", { token }),
-
-  getModule: (slug: string, token: string) =>
-    request<{ module: any }>(`/learn/modules/${slug}`, { token }),
-
-  completeLesson: (moduleId: string, lessonId: string, token: string) =>
-    request<{ progress: number }>(`/learn/modules/${moduleId}/lessons/${lessonId}/complete`, {
-      method: "POST",
-      token,
-    }),
-
   // Progress Center Endpoints — typed generically to avoid forward-reference issues
   // Actual shape: { completed_lessons, videos_watched, articles_read, continue_learning, streak, badges }
   getLearningSummary: (token: string) =>
@@ -250,23 +263,6 @@ export const learnApi = {
       token,
     }),
 };
-export const progressApi = {
-  getProgress: (token: string) => request<ProgressResponse>("/progress", { token }),
-  getAnalytics: (token: string) => request<Record<string, unknown>>("/analytics/user", { token }),
-  getLearningHistory: (token: string) =>
-    request<unknown>("/learning/history", { token }),
-
-  getLearningBookmarks: (token: string) =>
-    request<unknown>("/learning/bookmarks", { token }),
-
-  toggleBookmark: (contentId: string, token: string) =>
-    request<{ saved: boolean }>(`/learning/${contentId}/bookmark`, {
-      method: "POST",
-      token,
-    }),
-};
-
-
 export interface CurrentCycleResponse {
   current_cycle_day?: number;
   latest_period_start?: string;
@@ -447,24 +443,6 @@ export const wellnessApi = {
   deleteSymptom: (token: string, logId: string) =>
     request<void>(`/wellness/symptoms/${logId}`, {
       method: "DELETE",
-      token,
-    }),
-};
-
-export interface ProfileUpdates {
-  name?: string;
-  ageGroup?: User["ageGroup"];
-  language?: User["language"];
-  onboardingComplete?: boolean;
-}
-
-export const profileApi = {
-  getProfile: (token: string) => request<{ user: User }>("/profile", { token }),
-
-  updateProfile: (updates: ProfileUpdates, token: string) =>
-    request<{ user: User }>("/profile", {
-      method: "PATCH",
-      body: updates,
       token,
     }),
 };

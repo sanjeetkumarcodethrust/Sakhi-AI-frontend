@@ -179,7 +179,7 @@ export function AppNav() {
                   try {
                     const res = await authApi.createAnonymous();
                     const normalized = normalizeUser(res.user);
-                    useAuthStore.getState().login(normalized, res.access_token);
+                    useAuthStore.getState().login(normalized, res.access_token, res.refresh_token);
                     useAnonymousModalStore.getState().openModal("shield");
                   } catch (e) {
                     console.error("Anonymous init failed:", e);

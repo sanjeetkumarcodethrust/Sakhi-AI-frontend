@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { resolveLogin } from "@/lib/resolve-login";
 import { useAuthStore } from "@/lib/auth-store";
 import { useAnonymousModalStore } from "@/lib/anonymous-modal-store";
 import { authApi } from "@/lib/api";
@@ -75,8 +76,8 @@ on another device or browser without identifying yourself.
 
     try {
       const res = await authApi.restoreAnonymous(restoreKeyInput.trim());
-      const normalized = normalizeUser(res.user);
-      login(normalized, res.access_token);
+      const normalized = await resolveLogin(res);
+      login(normalized, res.access_token, res.refresh_token);
       closeModal();
     } catch (err: unknown) {
       setRestoreError(
@@ -103,8 +104,8 @@ on another device or browser without identifying yourself.
         },
         token
       );
-      const normalized = normalizeUser(res.user);
-      login(normalized, res.access_token);
+      const normalized = await resolveLogin(res);
+      login(normalized, res.access_token, res.refresh_token);
       setConvertSuccess(true);
       setTimeout(() => {
         closeModal();
@@ -123,7 +124,7 @@ on another device or browser without identifying yourself.
     try {
       const res = await authApi.createAnonymous();
       const normalized = normalizeUser(res.user);
-      login(normalized, res.access_token);
+      login(normalized, res.access_token, res.refresh_token);
       setActiveTab("shield");
     } catch (err) {
       console.error("Failed to initialize anonymous mode:", err);

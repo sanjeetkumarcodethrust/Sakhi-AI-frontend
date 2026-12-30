@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 export type RecordingState = 
   | "IDLE" 
@@ -9,7 +9,7 @@ export type RecordingState =
 
 interface UseAudioRecorderOptions {
   maxDurationSeconds?: number;
-  onRecordingComplete: (audioBlob: Blob) => void;
+  onRecordingComplete: (audioBlob: Blob) => void | Promise<void>;
   onError: (error: string) => void;
 }
 
@@ -19,12 +19,24 @@ export function useAudioRecorder({ maxDurationSeconds = 60, onRecordingComplete,
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      setState("PROCESSING");
+      mediaRecorderRef.current.stop();
+    }
+  }, []);
+
   const startRecording = useCallback(async () => {
     try {
       setState("REQUESTING_PERMISSION");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        stream.getTracks().forEach(track => track.stop());
+        throw new Error("Unsupported audio format.");
+      }
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
@@ -34,15 +46,19 @@ export function useAudioRecorder({ maxDurationSeconds = 60, onRecordingComplete,
         }
       };
 
-      mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        onRecordingComplete(audioBlob);
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
         
         // Cleanup tracks
         stream.getTracks().forEach(track => track.stop());
         if (timerRef.current) {
           clearTimeout(timerRef.current);
           timerRef.current = null;
+        }
+        try {
+          await onRecordingComplete(audioBlob);
+        } finally {
+          setState("IDLE");
         }
       };
 
@@ -59,14 +75,7 @@ export function useAudioRecorder({ maxDurationSeconds = 60, onRecordingComplete,
       setState("ERROR");
       onError("Microphone access denied or unsupported browser.");
     }
-  }, [maxDurationSeconds, onRecordingComplete, onError]);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      setState("PROCESSING");
-      mediaRecorderRef.current.stop();
-    }
-  }, []);
+  }, [maxDurationSeconds, onRecordingComplete, onError, stopRecording]);
 
   const cancelRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
@@ -81,6 +90,8 @@ export function useAudioRecorder({ maxDurationSeconds = 60, onRecordingComplete,
       timerRef.current = null;
     }
   }, []);
+
+  useEffect(() => cancelRecording, [cancelRecording]);
 
   return {
     state,

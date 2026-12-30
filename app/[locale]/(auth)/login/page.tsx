@@ -17,15 +17,16 @@ import {
   Heart
 } from "lucide-react";
 
-import { authApi, healthApi } from "@/lib/api";
-import { demoDelay, isDemoMode, normalizeUser } from "@/lib/api-config";
+import { authApi } from "@/lib/api";
+import { safeRedirect } from "@/lib/api-config";
+import { resolveLogin } from "@/lib/resolve-login";
 import { useAuthStore } from "@/lib/auth-store";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 
 function LoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams?.get("redirect");
+  const redirectPath = safeRedirect(searchParams?.get("redirect"));
   
   const { login, setLoading, isLoading, isAuthenticated, user } = useAuthStore();
   const t = useTranslations("Auth.login");
@@ -56,7 +57,7 @@ function LoginInner() {
 
     if (!form.password) {
       newErrors.password = t("errors.passwordRequired");
-    } else if (form.password.length < 6) {
+    } else if (form.password.length < 8) {
       newErrors.password = t("errors.passwordShort");
     }
 
@@ -76,36 +77,9 @@ function LoginInner() {
     setLoading(true);
 
     try {
-      if (isDemoMode()) {
-        await demoDelay(1000);
-        login(
-          {
-            id: "demo-1",
-            name: "Priya",
-            email: form.email,
-            ageGroup: "18+",
-            language: "en",
-            role: "user",
-            onboardingComplete: true,
-          },
-          "demo-token-123"
-        );
-        router.push(redirectPath || "/dashboard");
-        return;
-      }
-
       const res = await authApi.login(form.email, form.password);
-      const normalized = normalizeUser(res.user, form.email);
-      
-      // Check onboarding state via health profile check
-      try {
-        await healthApi.getProfile(res.access_token);
-        normalized.onboardingComplete = true;
-      } catch {
-        normalized.onboardingComplete = false;
-      }
-      
-      login(normalized, res.access_token);
+      const normalized = await resolveLogin(res);
+      login(normalized, res.access_token, res.refresh_token);
       
       if (redirectPath) {
         router.push(redirectPath);

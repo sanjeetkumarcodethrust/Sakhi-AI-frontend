@@ -1,4 +1,5 @@
 "use client";
+import { localDate } from "@/lib/local-date";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -40,7 +41,7 @@ export function DailyCheckIn({ onSuccess, onCancel, initialData }: Props) {
   );
   
   // Date is fixed to today for the daily check-in UI
-  const today = new Date().toISOString().split("T")[0];
+  const today = localDate();
 
   const handleSubmit = async () => {
     setLoading(true);

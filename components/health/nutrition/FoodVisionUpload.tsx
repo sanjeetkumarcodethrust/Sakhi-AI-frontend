@@ -1,5 +1,7 @@
 'use client';
 
+import { request } from "@/lib/api";
+import { useAuthStore } from "@/lib/auth-store";
 import React, { useState } from 'react';
 import { Camera, Upload, Loader2, Info } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -35,20 +37,9 @@ export function FoodVisionUpload() {
     formData.append('file', file);
 
     try {
-      // POST to backend API (from phase 13)
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/food-vision/analyze`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}` // assuming token auth
-        },
-        body: formData
+      const data = await request<FoodCandidate[]>("/food-vision/analyze", {
+        method: "POST", token: useAuthStore.getState().token ?? undefined, body: formData,
       });
-      
-      if (!res.ok) {
-        throw new Error('Failed to analyze image. Please try again.');
-      }
-      
-      const data = await res.json();
       setCandidates(data);
     } catch (err: unknown) {
       if (err instanceof Error) {

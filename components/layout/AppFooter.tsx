@@ -45,7 +45,7 @@ export function AppFooter() {
       const res = await authApi.createAnonymous();
       const normalized = normalizeUser(res.user, "");
       normalized.onboardingComplete = true;
-      login(normalized, res.access_token);
+      login(normalized, res.access_token, res.refresh_token);
       openAnonymousModal("shield");
     } catch (err) {
       console.error("Anonymous creation failed:", err);

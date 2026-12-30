@@ -1,4 +1,5 @@
 "use client";
+import { localDate } from "@/lib/local-date";
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
@@ -11,8 +12,8 @@ export default function NutritionHistoryPage() {
   const { user } = useAuthStore();
   const token = user ? useAuthStore.getState().token : null;
 
-  const today = new Date().toISOString().split("T")[0];
-  const sevenDaysAgo = new Date(Date.now() - 6 * 86400000).toISOString().split("T")[0];
+  const today = localDate();
+  const sevenDaysAgo = localDate(new Date(Date.now() - 6 * 86400000));
 
   const [history, setHistory] = useState<NutritionHistoryResponse | null>(null);
   const [loading, setLoading] = useState(true);

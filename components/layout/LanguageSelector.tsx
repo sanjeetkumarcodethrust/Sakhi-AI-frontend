@@ -39,7 +39,7 @@ export function LanguageSelector({ className = "", compact = false }: LanguageSe
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { token, user, updateUser } = useAuthStore();
+  const { token, updateUser } = useAuthStore();
 
   const currentOption = SUPPORTED_LANGUAGES.find((l) => l.code === currentLocale) || SUPPORTED_LANGUAGES[0];
 
@@ -64,18 +64,15 @@ export function LanguageSelector({ className = "", compact = false }: LanguageSe
     setIsOpen(false);
     if (newLocale === currentLocale) return;
 
-    // 1. Set cookie for next-intl & server middleware
-    document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000; SameSite=Lax`;
-
-    // 2. Update client auth state
-    updateUser({ language: newLocale });
-
-    // 3. Persist to backend user profile if signed in
     if (token) {
-      authApi.updateProfile(token, { preferred_language: newLocale }).catch(() => {
-        // fail-soft
-      });
+      try {
+        await authApi.updateProfile(token, { preferred_language: newLocale });
+      } catch {
+        window.alert("Unable to save the language. Please try again.");
+        return;
+      }
     }
+    updateUser({ language: newLocale });
 
     // 4. Calculate target URL with preserved path and search params
     const segments = pathname.split("/").filter(Boolean);

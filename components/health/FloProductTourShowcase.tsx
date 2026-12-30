@@ -34,7 +34,7 @@ export function FloProductTourShowcase() {
     try {
       const res = await authApi.createAnonymous();
       const normalized = normalizeUser(res.user);
-      login(normalized, res.access_token);
+      login(normalized, res.access_token, res.refresh_token);
       openModal("shield");
       router.push("/health/cycle");
     } catch (e) {

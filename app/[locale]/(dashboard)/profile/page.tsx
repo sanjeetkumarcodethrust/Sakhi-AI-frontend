@@ -3,15 +3,15 @@
 import { useState, FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useAuthStore, type AgeGroup, type SupportedLanguage } from "@/lib/auth-store";
-import { profileApi } from "@/lib/api";
-import { demoDelay, isDemoMode, normalizeUser } from "@/lib/api-config";
+import { authApi } from "@/lib/api";
+import { normalizeUser } from "@/lib/api-config";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
 const AGE_GROUPS: { value: AgeGroup; emoji: string; label: string; desc: string }[] = [
   { value: "10-13",    emoji: "🌱", label: "10–13 years",         desc: "Preteen" },
-  { value: "14-18",   emoji: "🌸", label: "14–18 years",         desc: "Teen" },
+  { value: "14-18",   emoji: "🌸", label: "14–17 years",         desc: "Teen" },
   { value: "18+",     emoji: "🌺", label: "18+ years",           desc: "Adult" },
   { value: "caregiver", emoji: "💛", label: "Caregiver / Mother", desc: "Support role" },
 ];
@@ -34,7 +34,7 @@ export default function ProfilePage() {
   const t = useTranslations("Profile");
 
   const [name, setName]         = useState(user?.name ?? "");
-  const [ageGroup, setAgeGroup] = useState<AgeGroup>(user?.ageGroup ?? "18+");
+  const [error, setError] = useState("");
   const [language, setLanguage] = useState<SupportedLanguage>(user?.language ?? "en");
   const [saved, setSaved]       = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -43,33 +43,23 @@ export default function ProfilePage() {
     e.preventDefault();
     setIsSaving(true);
 
+    setError("");
+    setSaved(false);
     try {
-      if (!isDemoMode() && token) {
-        const { user: updated } = await profileApi.updateProfile(
-          { name, ageGroup, language },
-          token
-        );
-        const normalized = normalizeUser(updated, user?.email);
-        updateUser({
-          name: normalized.name,
-          ageGroup: normalized.ageGroup,
-          language: normalized.language,
-        });
-      } else {
-        await demoDelay(800);
-        updateUser({ name, ageGroup, language });
-      }
-    } catch {
-      // Fallback: update locally even if API call fails
-      updateUser({ name, ageGroup, language });
-    } finally {
-      setIsSaving(false);
+      if (!token) throw new Error("Please sign in again.");
+      const result = await authApi.updateProfile(token, { name, preferred_language: language });
+      const updated = normalizeUser(result.user);
+      updateUser({ name: updated.name, language: updated.language });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save profile.");
+    } finally {
+      setIsSaving(false);
     }
   }
 
-  const displayAgeGroup = AGE_GROUPS.find((g) => g.value === (user?.ageGroup ?? ageGroup));
+  const displayAgeGroup = AGE_GROUPS.find((g) => g.value === user?.ageGroup);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 md:px-8">
@@ -122,35 +112,7 @@ export default function ProfilePage() {
           </div>
         </Card>
 
-        {/* Age Group Selector */}
-        <Card>
-          <h2 className="mb-1 font-semibold text-ink">{t("ageGroup")}</h2>
-          <p className="mb-4 text-xs text-ink/50">{t("ageGroupHint")}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {AGE_GROUPS.map((g) => (
-              <button
-                key={g.value}
-                type="button"
-                onClick={() => setAgeGroup(g.value)}
-                className={[
-                  "flex items-center gap-3 rounded-2xl border p-4 text-left transition-all duration-200",
-                  ageGroup === g.value
-                    ? "border-berry/50 bg-lavender/60 shadow-sm"
-                    : "border-peach/60 bg-white hover:border-berry/20 hover:bg-blush/30",
-                ].join(" ")}
-              >
-                <span className="text-2xl">{g.emoji}</span>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-ink">{g.label}</p>
-                  <p className="text-xs text-ink/50">{g.desc}</p>
-                </div>
-                {ageGroup === g.value && (
-                  <span className="text-sm font-bold text-berry">✓</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </Card>
+        {error && <p role="alert">{error}</p>}
 
         {/* Language Selector */}
         <Card>
