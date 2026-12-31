@@ -105,7 +105,7 @@ function ChatInner() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
 
   // Refs for scrolling
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setConversations([]);
@@ -151,7 +151,8 @@ function ChatInner() {
 
   // Scroll to bottom whenever messages change or typing state changes
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const thread = threadRef.current;
+    thread?.scrollTo({ top: thread.scrollHeight, behavior: "smooth" });
   }, [messages, isTyping]);
 
   async function sendMessage(content: string, overrideMode?: "text" | "voice") {
@@ -266,7 +267,7 @@ function ChatInner() {
   ];
 
   return (
-    <div className="flex h-[calc(100vh-64px)] md:h-[calc(100vh-64px)] overflow-hidden">
+    <div className="signature-chat flex overflow-hidden">
       <ChatSidebar 
         conversations={conversations} 
         activeId={sessionId}
@@ -283,7 +284,7 @@ function ChatInner() {
             <MenuIcon className="h-5 w-5 text-ink/70" />
           </Button>
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-rose to-berry shadow-sm border border-white">
-            <span className="text-lg font-bold text-white">S</span>
+            <span className="signature-avatar" aria-hidden="true" />
           </div>
           <div>
             <p className="font-semibold text-ink">{t("sakhiName")}</p>
@@ -295,7 +296,7 @@ function ChatInner() {
         </div>
 
         {/* Message Area */}
-        <div className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth">
+        <div ref={threadRef} className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth">
           <div className="mx-auto max-w-3xl space-y-6">
             {user?.isAnonymous && (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-950/90 p-3.5 text-xs text-emerald-100 shadow-sm">
@@ -377,7 +378,7 @@ function ChatInner() {
             {messages.length === 0 && (
               <div className="flex flex-col items-center gap-6 py-12 text-center animate-in fade-in zoom-in duration-500">
                 <div className="h-24 w-24 rounded-full bg-gradient-to-br from-rose to-berry shadow-lg border-4 border-white flex items-center justify-center">
-                  <span className="text-4xl font-bold text-white">S</span>
+                  <span className="signature-avatar" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="font-display text-2xl font-bold text-ink">
@@ -418,7 +419,7 @@ function ChatInner() {
             {isTyping && (
               <div className="flex gap-2 justify-start animate-in fade-in duration-300">
                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center self-end rounded-full bg-gradient-to-br from-rose to-berry shadow-sm border border-white">
-                  <span className="text-sm font-bold text-white">S</span>
+                  <span className="signature-avatar" aria-hidden="true" />
                 </div>
                 <div className="rounded-3xl rounded-bl-sm border border-peach/60 bg-white px-5 py-4 shadow-sm flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-berry/40 animate-bounce" style={{ animationDelay: "0ms" }} />
@@ -428,7 +429,7 @@ function ChatInner() {
               </div>
             )}
             
-            <div ref={messagesEndRef} className="h-2" />
+            <div className="h-2" />
           </div>
         </div>
 

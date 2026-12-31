@@ -48,6 +48,7 @@ export function CycleDashboard() {
 
   useEffect(() => {
     if (!token || !isAuthenticated) {
+      if (useAuthStore.getState().token) return;
       router.push("/onboarding?redirect=/health/cycle");
       return;
     }

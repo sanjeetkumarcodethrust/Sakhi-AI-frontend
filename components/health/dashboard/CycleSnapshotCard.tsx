@@ -31,7 +31,7 @@ export function CycleSnapshotCard({ cycle, isCycleTrackingEnabled }: Props) {
 
       {cycle.cycle_day ? (
         <div className="flex flex-col gap-3">
-          <div className="bg-berry/5 rounded-xl p-4 border border-berry/10 text-center">
+          <div className="signature-cycle">
             <span className="block text-sm text-ink/60 mb-1">{t("cycleDay", { day: "" })}</span>
             <span className="text-3xl font-semibold text-berry">Day {cycle.cycle_day}</span>
           </div>

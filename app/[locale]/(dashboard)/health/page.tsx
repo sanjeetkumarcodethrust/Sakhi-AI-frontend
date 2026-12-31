@@ -59,7 +59,7 @@ export default function HealthPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-blush/10">
-      <div className="mx-auto max-w-2xl px-4 pb-12">
+      <div className={loadState === "has-profile" ? "mx-auto max-w-5xl px-4 pb-12" : "mx-auto max-w-2xl px-4 pb-12"}>
         <HealthHeader />
 
         {loadState === "loading" && (
@@ -80,10 +80,9 @@ export default function HealthPage({ params }: Props) {
         )}
 
         {loadState === "has-profile" && dashboardData && (
-          <>
+          <HealthDashboard data={dashboardData}>
             <HealthHistoryAssistant key={userId} initialConsent={dashboardData.profile.ai_health_personalization_enabled === true} />
-            <HealthDashboard data={dashboardData} />
-          </>
+          </HealthDashboard>
         )}
 
         {loadState === "error" && (

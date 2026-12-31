@@ -254,7 +254,7 @@ function OnboardingContent() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFFDFB] flex flex-col justify-between py-6 px-4 sm:px-6 lg:px-8">
+    <main className="signature-setup min-h-screen bg-[#FFFDFB] flex flex-col justify-between py-6 px-4 sm:px-6 lg:px-8">
       {/* Background ambient orbs */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-blush/60 blur-3xl" />

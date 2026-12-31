@@ -1,5 +1,6 @@
 "use client";
 
+import { SignatureBrand } from "@/components/layout/SignatureBrand";
 import { useState, FormEvent, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,13 +12,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  ShieldCheck,
-  CheckCircle2,
   AlertCircle,
-  Sparkles,
-  Heart,
-  BookOpen,
-  CalendarHeart,
   Globe,
   ChevronDown
 } from "lucide-react";
@@ -119,17 +114,7 @@ export default function RegisterPage() {
         {/* Top Header Logo */}
         <div className="flex items-center justify-between pb-6">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose/20 via-blush to-berry/10 text-xl shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-              🌸
-            </span>
-            <div className="flex flex-col">
-              <span className="font-display text-lg font-bold tracking-tight text-berry">
-                Sakhi AI
-              </span>
-              <span className="text-[10px] font-medium tracking-wide text-slate-500">
-                Your Health. Your Voice. Your Sakhi.
-              </span>
-            </div>
+            <SignatureBrand />
           </Link>
 
           <Link
@@ -143,72 +128,8 @@ export default function RegisterPage() {
         {/* Main Content Grid */}
         <div className="mt-4 grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Value Proposition & Illustration */}
-          <section className="hidden lg:col-span-7 lg:block space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-peach/80 bg-white/80 px-4 py-1.5 text-xs font-semibold text-berry shadow-2xs backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5 text-rose" />
-              <span>JOIN 120,000+ GIRLS &amp; WOMEN ACROSS INDIA</span>
-            </div>
-
-            <div className="overflow-hidden rounded-3xl border border-peach/80 bg-white/70 p-8 shadow-soft backdrop-blur-sm">
-              <h1 className="font-display text-4xl xl:text-5xl font-extrabold tracking-tight text-ink leading-[1.08]">
-                Your personal safe sanctuary for{" "}
-                <span className="text-berry">health &amp; clarity.</span>
-              </h1>
-              <p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-600 max-w-xl">
-                Create a free, private account to access symptom forecasting, cycle tracking, bookmarks, and confidential medical answers.
-              </p>
-
-              {/* 4 Feature Highlights Grid */}
-              <div className="mt-8 grid grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-peach/60 bg-white/80 p-4 shadow-2xs">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose/15 text-rose mb-2.5">
-                    <CalendarHeart className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-xs font-bold text-slate-800">Smart Cycle Calendar</h3>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                    Log periods, predict ovulation &amp; receive PMS care tips.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-peach/60 bg-white/80 p-4 shadow-2xs">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100 text-purple-700 mb-2.5">
-                    <BookOpen className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-xs font-bold text-slate-800">Save Guides &amp; Quizzes</h3>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                    Bookmark bite-sized guides and track your learning badges.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-peach/60 bg-white/80 p-4 shadow-2xs">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 mb-2.5">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-xs font-bold text-slate-800">End-to-End Privacy</h3>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                    Zero ads, zero data selling, and 100% anonymized logs.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-peach/60 bg-white/80 p-4 shadow-2xs">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800 mb-2.5">
-                    <Heart className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-xs font-bold text-slate-800">Always Free for Girls</h3>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                    Non-profit backed education accessible in 8+ dialects.
-                  </p>
-                </div>
-              </div>
-
-              {/* Verified Doctors Banner */}
-              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-50/60 p-3.5 text-xs text-emerald-900">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span>
-                  All content is vetted by certified pediatricians and gynecologists following WHO and Indian health standards.
-                </span>
-              </div>
-            </div>
+          <section className="signature-cover signature-auth lg:col-span-7">
+            <h1>A little time<br /><em>for you.</em></h1>
           </section>
 
           {/* Right Column: Register Form Card */}

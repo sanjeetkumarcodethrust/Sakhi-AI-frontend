@@ -102,13 +102,13 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
 
 
   return (
-    <div className="mb-8 overflow-hidden rounded-3xl border border-[#EDE2E7] bg-gradient-to-br from-[#FDF8FA] via-[#FCF4F8] to-[#F7EBF2] p-6 sm:p-8 shadow-sm relative">
+    <div className="signature-library mb-8 overflow-hidden rounded-3xl border border-[#EDE2E7] bg-gradient-to-br from-[#FDF8FA] via-[#FCF4F8] to-[#F7EBF2] p-6 sm:p-8 shadow-sm relative">
       {/* Soft background accents */}
       <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-blush/40 blur-3xl" />
       <div className="pointer-events-none absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-lavender/30 blur-3xl" />
 
       {/* Top Bar: Kicker + Language Selector + Mobile Hamburger */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+      <div className="signature-library-controls relative z-10 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             onClick={onOpenMobileNav}
@@ -119,7 +119,7 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
           </button>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-berry/15 bg-berry/10 px-3.5 py-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-berry">
             <Sparkles size={12} />
-            <span>GROUNDED HEALTH SANCTUARY</span>
+            <span>SAKHI LEARNING</span>
           </div>
         </div>
 
@@ -153,10 +153,10 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
       {/* Main Greeting & Subtitle */}
       <div className="relative z-10 mt-5">
         <h1 className="font-display text-2xl sm:text-3xl md:text-[34px] font-bold text-ink leading-tight tracking-tight">
-          {title || `Welcome back, ${userName}! What would you like to explore today?`}
+          {title || `What will you learn today, ${userName}?`}
         </h1>
         <p className="mt-2 text-xs sm:text-sm text-ink/70 max-w-2xl leading-relaxed">
-          {description || "Scientifically vetted, culturally considerate guidance crafted to support your rhythm with gentleness and clarity."}
+          {description || "Explore a topic, try a short lesson or pick up where you left off."}
         </p>
       </div>
 

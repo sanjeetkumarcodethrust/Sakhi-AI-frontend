@@ -34,7 +34,8 @@ export function MobileNav() {
     >
       {TABS.map(({ href, label, icon: Icon }) => {
         const locHref = getLocalizedHref(href);
-        const active = pathname === href || pathname === locHref || pathname.startsWith(href + "/") || pathname.startsWith(locHref + "/");
+        const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "");
+        const active = path === href || path.startsWith(href + "/");
         const isHealthTab = href === "/health";
 
         return (

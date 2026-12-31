@@ -1,5 +1,6 @@
 "use client";
 
+import { SignatureBrand } from "@/components/layout/SignatureBrand";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -58,7 +59,7 @@ export function AppNav() {
   // Client-side auth guard for private user pages only
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !useAuthStore.getState().isAuthenticated) {
       const privatePrefixes = ["/profile", "/settings", "/dashboard"];
       if (privatePrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
         router.push("/login");
@@ -111,14 +112,14 @@ export function AppNav() {
     <header className="sticky top-0 z-50 border-b border-peach/60 bg-white/80 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
         <Link href={getLocalizedHref("/dashboard")} className="flex items-center gap-2">
-          <span className="text-xl" aria-hidden="true">🌸</span>
-          <span className="font-display text-lg font-bold text-berry">Sakhi AI</span>
-        </Link>
+          <SignatureBrand />
+          </Link>
 
         <nav aria-label="App navigation" className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map(({ href, label, icon: Icon }) => {
             const locHref = getLocalizedHref(href);
-            const active = pathname === href || pathname === locHref || pathname.startsWith(href + "/") || pathname.startsWith(locHref + "/");
+            const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "");
+        const active = path === href || path.startsWith(href + "/");
             const isHealthTab = href === "/health";
 
             return (

@@ -10,7 +10,7 @@ import { useAuthStore } from "@/lib/auth-store";
 
 export default function CheckInPage() {
   const router = useRouter();
-  const tCommon = useTranslations("Common");
+  const tCommon = useTranslations("HealthProfile.onboarding");
   const [initialData, setInitialData] = useState<InitialCheckInData | null>(null);
   const [loading, setLoading] = useState(true);
 

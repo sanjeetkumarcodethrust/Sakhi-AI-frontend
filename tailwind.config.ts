@@ -8,15 +8,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        cream: '#FFF9F5',
-        blush: '#FCE3EA',
+        cream: '#FCFAF5',
+        blush: '#FBE7DB',
         peach: '#FFE7D8',
         lavender: '#EEE6FF',
         mint: '#E5F5EF',
-        rose: '#D86A8E',
-        berry: '#7B3E73',
-        moss: '#4E8678',
-        ink: '#1F2433',
+        rose: '#C34640',
+        berry: '#9E3136',
+        moss: '#346653',
+        ink: '#36212B',
       },
       boxShadow: {
         soft: '0 24px 80px rgba(31, 36, 51, 0.14)',

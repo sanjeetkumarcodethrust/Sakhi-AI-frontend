@@ -10,23 +10,30 @@ import { useState } from "react";
 interface QuickLearnCardProps {
   content: LearningContent;
   href: string;
+  initialSaved?: boolean;
+  failed: boolean;
 }
 
-export function QuickLearnCard({ content, href }: QuickLearnCardProps) {
+export function QuickLearnCard({ content, href, initialSaved, failed }: QuickLearnCardProps) {
   const { token } = useAuthStore();
-  const [isSaved, setIsSaved] = useState(false); // We don't have is_saved in response directly without bookmarks join, but assuming standard flow
+  const [changed, setChanged] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const isSaved = changed ?? initialSaved;
 
-  const handleSave = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!token) return;
+  async function handleSave() {
+    if (!token || busy) return;
+    setBusy(true);
+    setError(false);
     try {
       const res = await learnApi.toggleBookmark(content.id, token);
-      setIsSaved(res.saved);
-      alert(res.saved ? "Saved to Bookmarks" : "Removed from Bookmarks");
+      if (token === useAuthStore.getState().token) setChanged(res.saved);
     } catch {
-      alert("Failed to update bookmark");
+      setError(true);
+    } finally {
+      setBusy(false);
     }
-  };
+  }
 
   const getIcon = () => {
     switch (content.content_type) {
@@ -51,7 +58,8 @@ export function QuickLearnCard({ content, href }: QuickLearnCardProps) {
   };
 
   return (
-    <Link href={href} className="group relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-slate-100 shadow-sm transition-all hover:shadow-md">
+    <article className="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-slate-100 shadow-sm transition-all hover:shadow-md">
+    <Link href={href} className="absolute inset-0">
       {/* Thumbnail */}
       {content.thumbnail_url ? (
         <img
@@ -60,8 +68,8 @@ export function QuickLearnCard({ content, href }: QuickLearnCardProps) {
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-indigo-400 to-purple-500">
-          <span className="text-6xl text-white/20">S</span>
+        <div className="absolute inset-0 flex items-center justify-center bg-cover bg-center bg-[url(/signature/orbit.webp)]">
+
         </div>
       )}
 
@@ -74,12 +82,7 @@ export function QuickLearnCard({ content, href }: QuickLearnCardProps) {
           <div className="flex items-center justify-center rounded-full bg-black/40 p-2 backdrop-blur-sm">
             {getIcon()}
           </div>
-          <button
-            onClick={handleSave}
-            className="rounded-full bg-black/40 p-2 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
-          >
-            <Bookmark size={20} className={isSaved ? "fill-white" : ""} />
-          </button>
+
         </div>
 
         <div>
@@ -102,5 +105,12 @@ export function QuickLearnCard({ content, href }: QuickLearnCardProps) {
         </div>
       </div>
     </Link>
+    <button type="button" disabled={busy || isSaved === undefined} onClick={handleSave}
+      aria-label={isSaved ? "Remove bookmark" : "Save bookmark"} aria-pressed={isSaved}
+      className="absolute right-3 top-3 rounded-full bg-black/60 p-3 text-white disabled:opacity-60">
+      <Bookmark size={20} className={isSaved ? "fill-white" : ""} />
+    </button>
+    {(failed || error) && <span role="alert" className="absolute top-16 left-2 bg-black/80 text-white p-1 text-xs">Bookmark unavailable</span>}
+    </article>
   );
 }

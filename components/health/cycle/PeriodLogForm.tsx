@@ -31,7 +31,7 @@ export function PeriodLogForm({ onSubmit, onCancel, isLoading }: Props) {
     }
     
     // Basic future date validation
-    if (new Date(startDate) > new Date()) {
+    if (startDate > todayStr) {
       setError(t("errorFuture"));
       return;
     }

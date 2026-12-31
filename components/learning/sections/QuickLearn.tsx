@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLearningBookmarks } from "@/hooks/useLearningBookmarks";
 import Link from "next/link";
 import { learningApi, type LearningContent } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
@@ -8,6 +9,7 @@ import { Zap } from "lucide-react";
 import { QuickLearnCard } from "../feed/QuickLearnCard";
 
 export function QuickLearn() {
+  const { saved, failed } = useLearningBookmarks();
   const { token } = useAuthStore();
   const [items, setItems] = useState<LearningContent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,7 +67,7 @@ export function QuickLearn() {
       <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 scrollbar-hide">
         {items.map(item => (
           <div key={item.id} className="w-[180px] sm:w-[220px] shrink-0 snap-start">
-            <QuickLearnCard content={item} href={`/learn/${item.id}`} />
+            <QuickLearnCard initialSaved={saved?.has(item.id)} failed={failed} content={item} href={`/learn/${item.id}`} />
           </div>
         ))}
       </div>

@@ -30,7 +30,7 @@ export function HealthHeader() {
   const isActive = (href: string, exact: boolean) => {
     if (!pathname) return false;
     // Strip locale prefix if present
-    const cleanPath = pathname.replace(/^\/[a-z]{2}/, "") || "/";
+    const cleanPath = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "") || "/";
     if (exact) {
       return cleanPath === href;
     }
@@ -38,14 +38,14 @@ export function HealthHeader() {
   };
 
   return (
-    <header className="mb-6 space-y-4">
+    <header className="mb-6 pt-6 space-y-4">
       <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-berry md:text-3xl">
-            Health & Wellness Sanctuary
+          <h1 className="font-display text-4xl tracking-tight text-ink md:text-5xl">
+            Health Hub
           </h1>
           <p className="text-ink/70 text-xs sm:text-sm">
-            Clinical cycle predictions, symptom correlation, and holistic women&apos;s wellness.
+            Your cycle, check-ins and daily habits.
           </p>
         </div>
       </div>

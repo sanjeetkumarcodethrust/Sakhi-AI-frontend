@@ -1,5 +1,6 @@
 "use client";
 
+import { SignatureBrand } from "@/components/layout/SignatureBrand";
 import { useState, FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -17,7 +18,6 @@ import {
   Search,
   Sparkles,
   ShieldCheck,
-  Globe2,
   Volume2,
   VolumeX,
   Play,
@@ -39,7 +39,6 @@ import {
 interface QuestionAnswer {
   id: string;
   question: string;
-  verifiedBy: string;
   paragraphs: string[];
   facts: string[];
   audioText: string;
@@ -49,7 +48,6 @@ const TRY_OUT_QUESTIONS: QuestionAnswer[] = [
   {
     id: "q1",
     question: "Why do periods happen?",
-    verifiedBy: "Pediatrician Verified",
     paragraphs: [
       "Think of your uterus (womb) as building a soft, cozy nest each month with nutrients and tiny blood vessels, preparing in case you are ready to grow a baby.",
       "When you are not pregnant, the body naturally cleans house! That soft lining gently detaches and leaves through the vagina over 3 to 7 days. It is not dirty blood—it is proof your reproductive system is active and healthy.",
@@ -64,7 +62,6 @@ const TRY_OUT_QUESTIONS: QuestionAnswer[] = [
   {
     id: "q2",
     question: "What should I know before my first period?",
-    verifiedBy: "Gynecologist Verified",
     paragraphs: [
       "Your first period (menarche) usually arrives between ages 9 and 15. You might notice brownish discharge or light spotting a few months before your first flow.",
       "Always keep an emergency kit in your school bag with two pads, spare underwear, and wet wipes. Remember, it is a milestone celebrating your body's growth—there is nothing to whisper about or fear.",
@@ -79,7 +76,6 @@ const TRY_OUT_QUESTIONS: QuestionAnswer[] = [
   {
     id: "q3",
     question: "Is irregular cycle normal at age 14?",
-    verifiedBy: "Adolescent Health Verified",
     paragraphs: [
       "Yes! In the first 2 to 3 years after your first period, your brain (hypothalamus) and ovaries are still learning to synchronize their hormone signals.",
       "Skipping a month or having cycles ranging anywhere between 21 and 45 days is extremely common during teenage years. Track your dates to understand your natural pattern.",
@@ -243,17 +239,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           {/* Logo & Slogan */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose/20 via-blush to-berry/10 text-xl shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-              🌸
-            </span>
-            <div className="flex flex-col">
-              <span className="font-display text-lg font-bold tracking-tight text-berry">
-                Sakhi AI
-              </span>
-              <span className="hidden text-[10px] font-medium tracking-wide text-slate-500 sm:inline">
-                Your Health. Your Voice. Your Sakhi.
-              </span>
-            </div>
+            <SignatureBrand />
           </Link>
 
           {/* Navigation Center Links */}
@@ -329,78 +315,24 @@ export default function HomePage() {
       </header>
 
       {/* 2. HERO SECTION (Matches Stitch Screenshot 1) */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#FFF9F5] to-peach/20 pt-8 pb-16 lg:pt-14 lg:pb-24">
-        {/* Subtle background glow */}
-        <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-blush/40 blur-3xl" />
-        <div className="pointer-events-none absolute -right-20 top-20 h-80 w-80 rounded-full bg-lavender/40 blur-3xl" />
-
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Top Pill Badges Row */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose/30 bg-rose/10 px-3 py-1 text-xs font-semibold text-rose">
-              <span>🌸</span> Medically Vetted Content
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" /> 100% Private &amp; Anonymous
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-900">
-              <Globe2 className="h-3.5 w-3.5 text-amber-700" /> 8+ Indian Regional Languages
-            </span>
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        <div className="signature-cover signature-intro">
+          <span className="text-xs uppercase font-bold tracking-widest">Health &amp; learning for women</span>
+          <h1>Get to know<br /><em>your rhythm.</em></h1>
+          <p>Follow your cycle, make sense of daily changes and learn about your body with Sakhi.</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/register">Get started <ArrowRight size={17} /></Link>
+            <Link href="/learn">Start Learning</Link>
+            <Link href="/chat">Talk to Sakhi</Link>
           </div>
-
-          <div className="mt-8 grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Left Hero Content */}
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-berry">
-                <span>✦</span>
-                <span>COMPASSIONATE WOMEN&apos;S HEALTH EDUCATION</span>
-              </div>
-
-              <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-ink leading-[1.08]">
-                Every Girl Deserves to Understand{" "}
-                <span className="text-berry">Her Body.</span>
-              </h1>
-
-              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-slate-600">
-                Accurate, stigma-free health education powered by conversational AI, bite-sized multilingual guides, and culturally sensitive resources for girls, women, and caregivers.
-              </p>
-
-              {/* CTAs */}
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <Link
-                  href="/learn"
-                  className="inline-flex items-center gap-2 rounded-2xl bg-berry px-6 py-3.5 text-sm font-semibold text-white shadow-soft transition-all hover:bg-berry/90 hover:shadow-lg active:scale-[0.99]"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>Start Learning</span>
-                </Link>
-
-                <Link
-                  href="/chat"
-                  className="inline-flex items-center gap-2 rounded-2xl border border-berry/20 bg-blush/60 px-6 py-3.5 text-sm font-semibold text-berry transition-all hover:bg-blush hover:border-berry/40 active:scale-[0.99]"
-                >
-                  <Sparkles className="h-4 w-4 text-berry" />
-                  <span>Talk to Sakhi</span>
-                </Link>
-              </div>
-
-              {/* Stats */}
-              <div className="mt-12 grid grid-cols-3 gap-4 border-t border-peach/80 pt-8 max-w-lg">
-                <div>
-                  <div className="font-display text-2xl sm:text-3xl font-extrabold text-ink">120K+</div>
-                  <div className="mt-1 text-xs text-slate-500 font-medium">Questions Answered Safely</div>
-                </div>
-                <div>
-                  <div className="font-display text-2xl sm:text-3xl font-extrabold text-ink">100%</div>
-                  <div className="mt-1 text-xs text-slate-500 font-medium">Stigma-Free &amp; Verified</div>
-                </div>
-                <div>
-                  <div className="font-display text-2xl sm:text-3xl font-extrabold text-ink">8+</div>
-                  <div className="mt-1 text-xs text-slate-500 font-medium">Mother Tongues</div>
-                </div>
-              </div>
+        </div>
+        <div className="mt-8">
+          <div className="grid items-center gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7 signature-story">
+              <h2>Start with a question.</h2>
+              <p>Explore a topic, listen to a sample answer or start a conversation in your own words.</p>
+              <Link href="/chat" className="font-semibold underline">Ask Sakhi</Link>
             </div>
-
             {/* Right Hero Card: Sakhi AI Companion Interactive Card */}
             <div className="lg:col-span-5">
               <div className="overflow-hidden rounded-3xl border border-peach/80 bg-white/95 p-5 shadow-soft backdrop-blur-sm">
@@ -712,7 +644,7 @@ export default function HomePage() {
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-rose/15 px-3 py-1 text-xs font-semibold text-rose">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    {activeQuestion.verifiedBy}
+                    Sample answer
                   </span>
                 </div>
 

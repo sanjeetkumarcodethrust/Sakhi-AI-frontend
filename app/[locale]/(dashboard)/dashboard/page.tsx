@@ -2,22 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { MessagesSquare, BookOpen, ChartNoAxesColumn, UserRound, ArrowUpRight } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/lib/auth-store";
 import { Card } from "@/components/ui/Card";
-import { wellnessApi, learningApi, type WellnessDashboardResponse, type LearningSummary } from "@/lib/api";
+import { wellnessApi, learningApi, type WellnessDashboardResponse, type LearningContent, type LearningSummary } from "@/lib/api";
 import { HealthCard } from "@/components/dashboard/HealthCard";
 import { LearningCard } from "@/components/dashboard/LearningCard";
 import { AnonymousBanner } from "@/components/privacy/AnonymousBanner";
 
 const QUICK_TILE_META = [
-  { href: "/chat", emoji: "??", bg: "from-rose/10 to-blush", border: "border-rose/20" },
-  { href: "/learn", emoji: "??", bg: "from-lavender to-lavender/40", border: "border-berry/20" },
-  { href: "/progress", emoji: "??", bg: "from-mint to-mint/40", border: "border-moss/20" },
-  { href: "/profile", emoji: "??", bg: "from-peach to-peach/40", border: "border-rose/20" },
+  { href: "/chat", icon: MessagesSquare, bg: "from-rose/10 to-blush", border: "border-rose/20" },
+  { href: "/learn", icon: BookOpen, bg: "from-lavender to-lavender/40", border: "border-berry/20" },
+  { href: "/progress", icon: ChartNoAxesColumn, bg: "from-mint to-mint/40", border: "border-moss/20" },
+  { href: "/profile", icon: UserRound, bg: "from-peach to-peach/40", border: "border-rose/20" },
 ];
 
-const TOPIC_EMOJIS = ["??", "??", "??", "??", "??", "???"];
+
 
 export default function DashboardPage() {
   const { user, token } = useAuthStore();
@@ -30,46 +31,88 @@ export default function DashboardPage() {
   const [healthData, setHealthData] = useState<WellnessDashboardResponse | null>(null);
   const [learningData, setLearningData] = useState<LearningSummary | null>(null);
 
+  const locale = useLocale();
+  const [stories, setStories] = useState<LearningContent[]>([]);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    let active = true;
+    setHealthData(null);
+    setLearningData(null);
+    setStories([]);
+    setLoaded(false);
     if (!token) return;
-
-    // Parallel fetching
-    Promise.allSettled([
-      wellnessApi.getDashboard(token),
-      learningApi.getSummary(token)
-    ]).then(([healthRes, learningRes]) => {
-      if (healthRes.status === "fulfilled") setHealthData(healthRes.value);
-      if (learningRes.status === "fulfilled") setLearningData(learningRes.value);
-    });
+    learningApi.getFeed(token, { is_short_form: true, limit: 4 })
+      .then(({items}) => { if (active) setStories(items); })
+      .catch(() => { /* The library link stays available offline. */ });
+    Promise.allSettled([wellnessApi.getDashboard(token), learningApi.getSummary(token)])
+      .then(([health, learning]) => {
+        if (!active) return;
+        if (health.status === "fulfilled") setHealthData(health.value);
+        if (learning.status === "fulfilled") setLearningData(learning.value);
+        setLoaded(true);
+      });
+    return () => { active = false; };
   }, [token]);
 
+  const current = learningData?.continue_learning ?? stories[0];
+  const nav = useTranslations("Navigation");
   const quickTiles = t.raw("quickTiles") as { title: string; desc: string }[];
   const topics = t.raw("topics") as string[];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
+    <div className="mx-auto max-w-7xl signature-dashboard px-4 py-8 md:px-8">
       <AnonymousBanner />
       <section className="mb-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-moss">{greeting} 🌸</p>
+            <p className="text-sm font-medium text-moss">{greeting}</p>
             <h1 className="mt-1 font-display text-3xl font-bold text-ink">
               {user?.isAnonymous
-                ? "Anonymous Friend 🌸"
+                ? "Anonymous Friend"
                 : (user?.name ? t("hiName", { name: user.name }) : t("welcomeFallback"))}
             </h1>
             <p className="mt-1 text-sm text-ink/60">{t("subtitle")}</p>
           </div>
-          <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose to-berry shadow-soft">
-            <span className="text-2xl">✨</span>
+          <Link href={`/${locale}/chat`} className="signature-action">
+            <MessagesSquare size={19} />{nav("chat")}
+          </Link>
+        </div>
+        <div className="signature-board">
+          <div className="signature-cover">
+            <span className="text-xs font-bold uppercase tracking-widest">{nav("learn")}</span>
+            <h2>{current?.title || t("exploreTopics")}</h2>
+            <div className="flex flex-wrap gap-3">
+              <Link href={current ? `/${locale}/learn/${current.id}` : `/${locale}/learn`}>
+                {nav("learn")} <ArrowUpRight size={18} />
+              </Link>
+              <Link href={`/${locale}/learn/quick`}>Quick Learn</Link>
+            </div>
           </div>
+          {loaded && !healthData ? (
+            <Card className="flex flex-col justify-center gap-4">
+              <h2 className="font-display text-3xl">{nav("health")}</h2>
+              <Link className="signature-action" href={`/${locale}/health`}>{nav("health")} <ArrowUpRight size={18} /></Link>
+            </Card>
+          ) : <HealthCard data={healthData} />}
         </div>
-
-        {/* Phase 11 New Dashboard Cards */}
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <HealthCard data={healthData} />
-          <LearningCard data={learningData} />
+        <div className="signature-actions">
+          <Link href={`/${locale}/health/check-in`}>{locale === "hi" ? "चेक-इन" : "Check-in"}</Link>
+          <Link href={`/${locale}/health/cycle`}>{locale === "hi" ? "मासिक चक्र" : "Cycle"}</Link>
+          <Link href={`/${locale}/health/nutrition`}>{locale === "hi" ? "पोषण" : "Nutrition"}</Link>
+          <Link href={`/${locale}/health/activity`}>{locale === "hi" ? "गतिविधि" : "Activity"}</Link>
+          <Link href={`/${locale}/tools`}>{nav("tools")}</Link>
         </div>
+        {stories.length > 0 && (
+          <div className="signature-feed">
+            {stories.map((story, index) => (
+              <Link key={story.id} href={`/${locale}/learn/${story.id}`}>
+                <span aria-hidden="true" style={{backgroundPosition: ["0 0","100% 0","0 100%","100% 100%"][index % 4]}} />
+                {story.title}
+              </Link>
+            ))}
+          </div>
+        )}
+        {(!loaded || learningData) && <LearningCard data={learningData} />}
       </section>
 
       <section className="mb-8">
@@ -87,7 +130,7 @@ export default function DashboardPage() {
                   ].join(" ")}
                 >
                   <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-white/70 text-2xl shadow-sm">
-                    {meta.emoji}
+                    <meta.icon size={22} />
                   </span>
                   <div>
                     <p className="font-semibold text-ink">{tile.title}</p>
@@ -104,7 +147,7 @@ export default function DashboardPage() {
         <Card className="border-berry/20 bg-gradient-to-br from-blush/60 to-lavender/40">
           <div className="mb-4 flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-rose to-berry text-lg shadow-sm">
-              ??
+              <MessagesSquare size={18} />
             </span>
             <div>
               <p className="font-semibold text-ink">{t("sakhiName")}</p>
@@ -127,13 +170,13 @@ export default function DashboardPage() {
       <section>
         <h2 className="mb-4 text-base font-semibold text-ink">{t("exploreTopics")}</h2>
         <div className="flex flex-wrap gap-2">
-          {topics.map((label, index) => (
+          {topics.map((label) => (
             <Link
               key={label}
               href={`/learn?topic=${encodeURIComponent(label)}`}
               className="flex items-center gap-2 rounded-full border border-peach/70 bg-white px-4 py-2 text-sm font-medium text-ink transition-all hover:border-berry/30 hover:bg-blush/50"
             >
-              <span>{TOPIC_EMOJIS[index]}</span>
+              <ArrowUpRight size={15} />
               <span>{label}</span>
             </Link>
           ))}

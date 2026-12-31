@@ -33,9 +33,11 @@ export default function ProfilePage() {
   const { user, token, updateUser } = useAuthStore();
   const t = useTranslations("Profile");
 
-  const [name, setName]         = useState(user?.name ?? "");
+  const [editedName, setName] = useState<string>();
+  const name = editedName ?? user?.name ?? "";
   const [error, setError] = useState("");
-  const [language, setLanguage] = useState<SupportedLanguage>(user?.language ?? "en");
+  const [editedLanguage, setLanguage] = useState<SupportedLanguage>();
+  const language = editedLanguage ?? user?.language ?? "en";
   const [saved, setSaved]       = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -67,7 +69,7 @@ export default function ProfilePage() {
       <p className="mb-8 text-sm text-ink/60">{t("subtitle")}</p>
 
       {/* Avatar & quick info */}
-      <div className="mb-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+      <div className="signature-profile mb-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-rose to-berry text-3xl font-bold text-white shadow-soft">
           {user?.name?.[0]?.toUpperCase() ?? "S"}
         </div>

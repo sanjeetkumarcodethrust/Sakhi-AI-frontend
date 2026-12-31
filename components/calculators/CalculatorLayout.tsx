@@ -77,7 +77,7 @@ export function CalculatorLayout({
         </nav>
 
         {/* Hero Header */}
-        <header className="mb-8 rounded-3xl bg-white/90 p-6 sm:p-8 shadow-sm border border-peach/50 backdrop-blur-md">
+        <header className="signature-tool mb-8 rounded-3xl bg-white/90 p-6 sm:p-8 shadow-sm border border-peach/50 backdrop-blur-md">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-blush/60 px-3 py-1 text-xs font-semibold text-berry">

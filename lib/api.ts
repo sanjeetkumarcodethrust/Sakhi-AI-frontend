@@ -1120,6 +1120,8 @@ export interface LearningContentCreateInput {
 }
 
 export const learningApi = {
+  bookmarks: (token: string, page: number) =>
+    request<LearningContentListResponse>(`/learning/bookmarks?page=${page}&page_size=100`, { token }),
   // --- Public ---
   getFeed: (
     token: string,
@@ -1140,7 +1142,7 @@ export const learningApi = {
   ) => {
     const qs = new URLSearchParams();
     if (params?.page) qs.set("page", String(params.page));
-    if (params?.limit || params?.page_size) qs.set("limit", String(params.limit || params.page_size));
+    if (params?.limit || params?.page_size) qs.set("page_size", String(params.limit || params.page_size));
     if (params?.category) qs.set("category", params.category);
     if (params?.type) qs.set("content_type", params.type);
     if (params?.search) qs.set("search", params.search);

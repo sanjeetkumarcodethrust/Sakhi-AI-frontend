@@ -26,9 +26,10 @@ const COMING_SOON_MODULES: { icon: string; key: string; label: string }[] = [];
 
 interface Props {
   data: WellnessDashboardResponse;
+  children?: React.ReactNode;
 }
 
-export function HealthDashboard({ data }: Props) {
+export function HealthDashboard({ data, children }: Props) {
   const t = useTranslations("HealthProfile");
   const { token } = useAuthStore();
 
@@ -71,16 +72,18 @@ export function HealthDashboard({ data }: Props) {
       <AnonymousBanner />
       <WellnessDashboardHeader profile={data.profile} />
 
+      <div className={isCycleTrackingEnabled ? "grid gap-5 lg:grid-cols-2" : ""}>
+        {isCycleTrackingEnabled && (
+          <CycleSnapshotCard cycle={data.cycle} isCycleTrackingEnabled={isCycleTrackingEnabled} />
+        )}
+        <div className="flex flex-col gap-5">
+          <TodayCheckInCard today={data.today} />
+          <MoodEnergyCard today={data.today} />
+        </div>
+      </div>
+      {children}
       <MyWellnessPlanCard />
-
-      <TodayCheckInCard today={data.today} />
-
-      {isCycleTrackingEnabled && (
-        <CycleSnapshotCard cycle={data.cycle} isCycleTrackingEnabled={isCycleTrackingEnabled} />
-      )}
-
       <SymptomsSnapshotCard today={data.today} />
-      <MoodEnergyCard today={data.today} />
       
       <WellnessTrendsCard />
       <SymptomPatternsCard />

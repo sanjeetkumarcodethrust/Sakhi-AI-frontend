@@ -57,7 +57,7 @@ export function HealthHistoryAssistant({ initialConsent }: { initialConsent: boo
   }
 
   return (
-    <section aria-label="Ask about your health history" className="my-6 space-y-4 rounded-3xl border border-peach bg-white p-5">
+    <section aria-label="Ask about your health history" className="signature-history my-6 space-y-4 rounded-3xl border border-peach bg-white p-5">
       <h2 className="font-display text-xl font-bold text-ink">Ask about your health history</h2>
       <p className="text-sm text-ink/70">Choose a category and time range to ask about your logged data. These questions stay separate from your general chat history.</p>
       {!consent ? (

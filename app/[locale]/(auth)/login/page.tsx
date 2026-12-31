@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import { SignatureBrand } from "@/components/layout/SignatureBrand";
+
 import Link from "next/link";
 import { type FormEvent, useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,10 +12,7 @@ import {
   Eye, 
   EyeOff, 
   ArrowRight, 
-  ShieldCheck, 
-  CheckCircle2, 
   AlertCircle,
-  Heart
 } from "lucide-react";
 
 import { authApi } from "@/lib/api";
@@ -106,17 +104,7 @@ function LoginInner() {
         {/* Top Header Logo */}
         <div className="flex items-center justify-between pb-6">
           <Link href="/" className="inline-flex items-center gap-2.5 group">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-rose/20 via-blush to-berry/10 text-xl shadow-xs group-hover:scale-105 transition-transform" aria-hidden="true">
-              🌸
-            </span>
-            <div className="flex flex-col">
-              <span className="font-display text-lg font-bold tracking-tight text-berry">
-                Sakhi AI
-              </span>
-              <span className="text-[10px] font-medium tracking-wide text-slate-500">
-                Your Health. Your Voice. Your Sakhi.
-              </span>
-            </div>
+            <SignatureBrand />
           </Link>
 
           <Link
@@ -130,60 +118,8 @@ function LoginInner() {
         {/* Main Content Grid */}
         <div className="mt-4 grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Visual Showcase */}
-          <section className="hidden lg:col-span-7 lg:block space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-peach/80 bg-white/80 px-4 py-1.5 text-xs font-semibold text-berry shadow-2xs backdrop-blur-sm">
-              <span className="h-2 w-2 rounded-full bg-rose animate-pulse" />
-              <span>100% PRIVATE &amp; SAFE LEARNING SPACE</span>
-            </div>
-
-            <div className="overflow-hidden rounded-3xl border border-peach/80 bg-white/70 p-8 shadow-soft backdrop-blur-sm">
-              <h1 className="font-display text-4xl xl:text-5xl font-extrabold tracking-tight text-ink leading-[1.08]">
-                Understand your body with{" "}
-                <span className="text-berry">dignity &amp; warmth.</span>
-              </h1>
-              <p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-600 max-w-xl">
-                Accurate, stigma-free guidance for puberty, cycles, emotional wellness, and feminine health. Log in to track your cycles and continue your learning modules.
-              </p>
-
-              {/* Illustration Card */}
-              <div className="mt-8 relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-blush/40 via-white to-lavender/30 border border-peach/60 shadow-inner flex items-center justify-center p-4">
-                <Image
-                  src="/login-girl-illustration.png"
-                  alt="Sakhi AI companion illustration"
-                  width={600}
-                  height={400}
-                  priority
-                  className="max-h-full w-auto object-contain drop-shadow-md"
-                />
-              </div>
-
-              {/* Trust Badges */}
-              <div className="mt-6 grid grid-cols-3 gap-3 border-t border-peach/60 pt-6">
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">100% Anonymous</p>
-                    <p className="text-[11px] text-slate-500">Zero data sharing</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-rose mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">Doctor-Vetted</p>
-                    <p className="text-[11px] text-slate-500">Gynecologist approved</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Heart className="h-4 w-4 shrink-0 text-berry mt-0.5" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">8+ Languages</p>
-                    <p className="text-[11px] text-slate-500">Multilingual voice</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <section className="signature-cover signature-auth lg:col-span-7">
+            <h1>Welcome<br /><em>back.</em></h1>
           </section>
 
           {/* Right Column: Auth Card */}

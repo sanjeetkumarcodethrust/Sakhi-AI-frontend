@@ -4,10 +4,12 @@ import { useEffect, useState, useCallback } from "react";
 import { learningApi, type LearningContent } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { Loader2, ArrowLeft, Zap } from "lucide-react";
+import { useLearningBookmarks } from "@/hooks/useLearningBookmarks";
 import Link from "next/link";
 import { QuickLearnCard } from "@/components/learning/feed/QuickLearnCard";
 
 export default function QuickLearnPage() {
+  const { saved, failed } = useLearningBookmarks();
   const { token } = useAuthStore();
   const [data, setData] = useState<LearningContent[]>([]);
   const [page, setPage] = useState(1);
@@ -88,7 +90,7 @@ export default function QuickLearnPage() {
         <>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {data.map((item) => (
-              <QuickLearnCard key={item.id} content={item} href={`/learn/${item.id}`} />
+              <QuickLearnCard key={item.id} initialSaved={saved?.has(item.id)} failed={failed} content={item} href={`/learn/${item.id}`} />
             ))}
           </div>
 

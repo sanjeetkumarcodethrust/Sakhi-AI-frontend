@@ -61,7 +61,7 @@ export function CalculatorsHub() {
     <div className="min-h-screen bg-cream/50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-10">
         {/* Hero Section */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blush/60 via-peach/40 to-lavender/50 p-8 sm:p-12 border border-peach/70 shadow-sm">
+        <div className="signature-tools relative overflow-hidden rounded-3xl bg-gradient-to-br from-blush/60 via-peach/40 to-lavender/50 p-8 sm:p-12 border border-peach/70 shadow-sm">
           <div className="relative z-10 max-w-3xl space-y-4">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1 text-xs font-semibold text-berry shadow-2xs backdrop-blur-sm border border-peach/50">
               <Sparkles className="h-3.5 w-3.5 text-berry" />
@@ -77,7 +77,7 @@ export function CalculatorsHub() {
             {/* Quick Stats Banner */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
               <div className="rounded-2xl bg-white/70 p-3 border border-peach/40 backdrop-blur-xs">
-                <span className="block text-2xl font-bold text-berry">10</span>
+                <span className="block text-2xl font-bold text-berry">{LOCAL_CATALOG.length}</span>
                 <span className="text-xs text-ink/70">Clinical Calculators</span>
               </div>
               <div className="rounded-2xl bg-white/70 p-3 border border-peach/40 backdrop-blur-xs">
