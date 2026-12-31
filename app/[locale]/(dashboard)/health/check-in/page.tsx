@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { localDate } from "@/lib/local-date";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { DailyCheckIn, type InitialCheckInData } from "@/components/health/check-in/DailyCheckIn";
@@ -13,21 +14,31 @@ export default function CheckInPage() {
   const [initialData, setInitialData] = useState<InitialCheckInData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const token = useAuthStore(s => s.token);
+  const day = localDate();
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    async function loadToday() {
-      try {
-        const token = useAuthStore.getState().token;
-        if (!token) return;
-        const data = await wellnessApi.getTodayCheckIn(token);
-        setInitialData(data);
-      } catch (err) {
-        console.error("Failed to load today's check-in", err);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    setLoading(true);
+    setInitialData(null);
+    setError("");
+    if (!token) {
+      setError("Sign in to load your check-in.");
+      setLoading(false);
+      return;
     }
-    loadToday();
-  }, []);
+    void wellnessApi.getTodayCheckIn(token, day)
+      .then(data => { if (active) setInitialData(data); })
+      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load check-in."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token, day, retry]);
+
+  if (error) return <div className="p-6">
+    <p role="alert">{error}</p>
+    {token && <button onClick={() => setRetry(value => value + 1)} className="text-berry underline">Retry</button>}
+  </div>;
 
   if (loading) {
     return (
@@ -51,6 +62,7 @@ export default function CheckInPage() {
       <main>
         <DailyCheckIn 
           initialData={initialData}
+          date={day}
           onSuccess={() => router.push("/health")}
           onCancel={() => router.back()}
         />

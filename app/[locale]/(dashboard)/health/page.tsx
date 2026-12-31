@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/lib/auth-store";
-import { healthApi, wellnessApi, type WellnessDashboardResponse } from "@/lib/api";
+import { wellnessApi, type WellnessDashboardResponse } from "@/lib/api";
 import { HealthOnboarding } from "@/components/health/onboarding";
 import { HealthHistoryAssistant } from "@/components/health/HealthHistoryAssistant";
 import { HealthDashboard } from "@/components/health/HealthDashboard";
@@ -20,15 +20,7 @@ export default function HealthPage({ params }: Props) {
   const t = useTranslations("HealthProfile");
   const token = useAuthStore((s) => s.token);
   const userId = useAuthStore(s => s.user?.id);
-  const [consent, setConsent] = useState<boolean | null>(null);
-  useEffect(() => {
-    let active = true;
-    setConsent(null);
-    if (token) void healthApi.getProfile(token).then(profile => {
-      if (active) setConsent(profile.ai_health_personalization_enabled);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [token]);
+  const latestLoad = useRef(0);
   const [dashboardData, setDashboardData] = useState<WellnessDashboardResponse | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [locale, setLocale] = useState("en");
@@ -38,53 +30,30 @@ export default function HealthPage({ params }: Props) {
   }, [params]);
 
   const fetchDashboard = useCallback(async () => {
+    const requestId = ++latestLoad.current;
+    const { token, user } = useAuthStore.getState();
+    if (!token || !user) {
+      setDashboardData(null);
+      setLoadState("no-auth");
+      return;
+    }
+    const isCurrent = () => latestLoad.current === requestId && useAuthStore.getState().user?.id === user.id;
+    setLoadState("loading");
+    setDashboardData(null);
     try {
-      const currentToken = useAuthStore.getState().token;
-      if (!currentToken) {
-        setLoadState("no-auth");
-        return;
-      }
-      const data = await wellnessApi.getDashboard(currentToken);
+      const data = await wellnessApi.getDashboard(token);
+      if (!isCurrent()) return;
       setDashboardData(data);
-
-      if (data.profile.is_complete) {
-        setLoadState("has-profile");
-      } else {
-        setLoadState("no-profile");
-      }
-    } catch (err) {
-      const error = err as Error;
-      console.error("Dashboard failed to load", error);
-      setLoadState("error");
+      setLoadState(data.profile.is_complete ? "has-profile" : "no-profile");
+    } catch {
+      if (isCurrent()) setLoadState("error");
     }
   }, []);
 
   useEffect(() => {
-    if (!token) {
-      setLoadState("no-auth");
-      return;
-    }
-
-    fetchDashboard();
-  }, [token, fetchDashboard]);
-
-  const handleOnboardingComplete = async () => {
-    setLoadState("loading");
-    try {
-      const currentToken = useAuthStore.getState().token || token;
-      if (currentToken) {
-        const data = await wellnessApi.getDashboard(currentToken);
-        setDashboardData(data);
-        if (data.profile.is_complete) {
-          setLoadState("has-profile");
-          return;
-        }
-      }
-    } catch (err) {
-      console.error("Dashboard failed to load after onboarding", err);
-    }
-    await fetchDashboard();
-  };
+    void fetchDashboard();
+    return () => { latestLoad.current++; };
+  }, [userId, fetchDashboard]);
 
   return (
     <div className="min-h-screen bg-blush/10">
@@ -105,12 +74,12 @@ export default function HealthPage({ params }: Props) {
         )}
 
         {loadState === "no-profile" && token && (
-          <HealthOnboarding token={token} locale={locale} onComplete={handleOnboardingComplete} />
+          <HealthOnboarding token={token} locale={locale} onComplete={fetchDashboard} />
         )}
 
         {loadState === "has-profile" && dashboardData && (
           <>
-            {consent !== null && <HealthHistoryAssistant key={userId} initialConsent={consent} />}
+            <HealthHistoryAssistant key={userId} initialConsent={dashboardData.profile.ai_health_personalization_enabled === true} />
             <HealthDashboard data={dashboardData} />
           </>
         )}
@@ -122,21 +91,7 @@ export default function HealthPage({ params }: Props) {
               {t("errors.loadFailed", { fallback: "Unable to load your wellness data right now." })}
             </p>
             <button
-              onClick={() => {
-                setLoadState("loading");
-                const t2 = useAuthStore.getState().token;
-                if (t2) {
-                  wellnessApi
-                    .getDashboard(t2)
-                    .then((data) => {
-                      setDashboardData(data);
-                      setLoadState(data.profile.is_complete ? "has-profile" : "no-profile");
-                    })
-                    .catch(() => setLoadState("error"));
-                } else {
-                  setLoadState("no-auth");
-                }
-              }}
+              onClick={() => void fetchDashboard()}
               className="rounded-full bg-berry px-6 py-2 text-sm text-white hover:bg-berry/80 transition-colors"
             >
               Retry

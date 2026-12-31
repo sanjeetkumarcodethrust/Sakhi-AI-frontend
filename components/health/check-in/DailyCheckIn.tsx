@@ -18,10 +18,11 @@ export interface InitialCheckInData {
 interface Props {
   onSuccess?: () => void;
   onCancel?: () => void;
+  date?: string;
   initialData?: InitialCheckInData | null;
 }
 
-export function DailyCheckIn({ onSuccess, onCancel, initialData }: Props) {
+export function DailyCheckIn({ onSuccess, onCancel, initialData, date }: Props) {
   const t = useTranslations("Wellness.checkin");
   const errT = useTranslations("Common.errors");
   const token = useAuthStore((s) => s.token);
@@ -41,7 +42,7 @@ export function DailyCheckIn({ onSuccess, onCancel, initialData }: Props) {
   );
   
   // Date is fixed to today for the daily check-in UI
-  const today = localDate();
+  const today = date ?? localDate();
 
   const handleSubmit = async () => {
     setLoading(true);

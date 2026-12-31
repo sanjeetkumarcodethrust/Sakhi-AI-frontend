@@ -1,3 +1,4 @@
+import { localDate as currentLocalDate } from "./local-date";
 import { useAuthStore, type User } from "./auth-store";
 import { ApiError } from "./api-config";
 
@@ -381,6 +382,7 @@ export interface DailyCheckInResponse {
 }
 
 export interface DashboardProfileSnapshot {
+  ai_health_personalization_enabled?: boolean;
   is_complete: boolean;
   mode: string;
 }
@@ -422,13 +424,13 @@ export interface WellnessDashboardResponse {
 }
 
 export const wellnessApi = {
-  getDashboard: (token: string, localDate?: string) => {
+  getDashboard: (token: string, localDate = currentLocalDate()) => {
     const url = localDate ? `/wellness/dashboard?local_date=${localDate}` : "/wellness/dashboard";
     return request<WellnessDashboardResponse>(url, { token });
   },
 
-  getTodayCheckIn: (token: string) =>
-    request<DailyCheckInResponse>("/wellness/check-in/today", { token }),
+  getTodayCheckIn: (token: string, date = currentLocalDate()) =>
+    request<DailyCheckInResponse>(`/wellness/check-in/today?local_date=${date}`, { token }),
 
   submitCheckIn: (token: string, data: Record<string, unknown>) =>
     request<DailyCheckInResponse>("/wellness/check-in", {
