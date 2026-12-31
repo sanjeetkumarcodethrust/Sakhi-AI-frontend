@@ -65,7 +65,7 @@ export function EnergyOverviewCard({ summary }: Props) {
             <span className="text-sm font-medium text-ink">Consumed</span>
           </div>
           <div className="text-right">
-            <span className="font-semibold text-ink text-lg">{Math.round(calories_consumed)}</span>
+            <span className="font-semibold text-ink text-lg">{calories_consumed == null ? "—" : Math.round(calories_consumed)}</span>
             <span className="text-xs text-ink/60 ml-1">kcal</span>
           </div>
         </div>
@@ -102,15 +102,14 @@ export function EnergyOverviewCard({ summary }: Props) {
               <span className="text-sm">{Math.round(estimated_bmr || 0)} kcal</span>
             </div>
             
-            <div className="flex justify-between items-center bg-blush/10 p-3 rounded-lg mt-2">
-              <span className="text-sm font-medium text-ink">Net Energy Balance</span>
-              <div className="text-right">
-                <span className={`font-semibold text-lg ${(energy_balance || 0) > 0 ? "text-orange-500" : "text-green-600"}`}>
-                  {(energy_balance || 0) > 0 ? "+" : ""}{Math.round(energy_balance || 0)}
-                </span>
-                <span className="text-xs text-ink/60 ml-1">kcal</span>
+            {energy_balance == null ? (
+              <p className="text-xs text-ink/60">No food intake recorded for this date.</p>
+            ) : (
+              <div className="flex justify-between items-center rounded-lg bg-blush/10 p-3">
+                <span className="text-sm font-medium text-ink">Net Energy Balance</span>
+                <span className="font-semibold text-ink">{Math.round(energy_balance)} kcal</span>
               </div>
-            </div>
+            )}
             <p className="text-[10px] text-ink/40 text-center mt-1">
               Estimated Total Daily Energy Expenditure: {Math.round(total_estimated_expenditure || 0)} kcal
             </p>

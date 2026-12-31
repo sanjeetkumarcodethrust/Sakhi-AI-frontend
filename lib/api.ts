@@ -786,7 +786,7 @@ export const activityApi = {
 
 export interface EnergySummaryResponse {
   target_date: string;
-  calories_consumed: number;
+  calories_consumed: number | null;
   estimated_bmr: number | null;
   activity_calories_burned: number;
   total_estimated_expenditure: number | null;
