@@ -329,7 +329,7 @@ export const cycleApi = {
       token,
     }),
 
-  updatePeriod: (token: string, logId: string, data: { end_date?: string; flow?: string; notes?: string }) =>
+  updatePeriod: (token: string, logId: string, data: { end_date?: string | null; flow?: string; notes?: string }) =>
     request<PeriodLogResponse>(`/cycles/periods/${logId}`, {
       method: "PATCH",
       body: data,

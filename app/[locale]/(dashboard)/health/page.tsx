@@ -29,6 +29,8 @@ export default function HealthPage({ params }: Props) {
     params.then((p) => setLocale(p.locale));
   }, [params]);
 
+  const invalidateDashboard = useCallback(() => { latestLoad.current++; }, []);
+
   const fetchDashboard = useCallback(async () => {
     const requestId = ++latestLoad.current;
     const { token, user } = useAuthStore.getState();
@@ -52,8 +54,8 @@ export default function HealthPage({ params }: Props) {
 
   useEffect(() => {
     void fetchDashboard();
-    return () => { latestLoad.current++; };
-  }, [userId, fetchDashboard]);
+    return invalidateDashboard;
+  }, [userId, fetchDashboard, invalidateDashboard]);
 
   return (
     <div className="min-h-screen bg-blush/10">

@@ -7,19 +7,21 @@ import { useAuthStore } from '@/lib/auth-store';
 import { energyApi, type ActivityDailySummary } from '@/lib/api';
 
 export function HealthActivityDashboard() {
-  const { user } = useAuthStore();
-  const token = user ? useAuthStore.getState().token : null;
+  const token = useAuthStore(s => s.token);
+  const [error, setError] = useState("");
   const [summary, setSummary] = useState<ActivityDailySummary | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchSummary = useCallback(async () => {
     if (!token) return;
+    setLoading(true);
+    setError("");
     try {
       const today = localDate();
       const data = await energyApi.getTodaySummary(token, today);
       setSummary(data.activity_summary);
     } catch (err) {
-      console.error('Failed to load activity summary', err);
+      setError(err instanceof Error ? err.message : "Failed to load activity.");
     } finally {
       setLoading(false);
     }
@@ -29,13 +31,12 @@ export function HealthActivityDashboard() {
     fetchSummary();
   }, [fetchSummary]);
 
-  if (loading) {
-    return <div className="text-center py-10">Loading activity data...</div>;
-  }
-
-  if (!token) {
-    return <div className="text-center py-10">Please log in to view activity.</div>;
-  }
+  if (!token) return <div className="text-center py-10">Please log in to view activity.</div>;
+  if (loading) return <div role="status" className="text-center py-10">Loading activity data…</div>;
+  if (error) return <div className="p-6">
+    <p role="alert">{error}</p>
+    <button className="text-berry underline" onClick={() => void fetchSummary()}>Retry</button>
+  </div>;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

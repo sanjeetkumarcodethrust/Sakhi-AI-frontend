@@ -226,31 +226,16 @@ export function HealthOnboarding({ token, locale, onComplete }: Props) {
           }
         }
 
-        // Add self-reported conditions (best effort, do not block completion)
-        try {
-          let existingCodes: string[] = [];
-          try {
-            const existing = await healthApi.getConditions(token);
-            existingCodes = existing.map((c) => c.condition_code);
-          } catch {
-            // ignore if conditions cannot be listed
-          }
-
+        if (selectedConditions.length > 0) {
+          const existing = await healthApi.getConditions(token);
+          const existingCodes = new Set(existing.map(condition => condition.condition_code));
           for (const code of selectedConditions) {
-            if (existingCodes.includes(code)) continue;
-
-            const opt = CONDITION_OPTIONS.find((c) => c.code === code);
-            if (opt) {
-              await healthApi
-                .addCondition(
-                  { condition_code: code, display_name: opt.label },
-                  token
-                )
-                .catch((err) => console.warn("Condition add warning:", err));
+            if (existingCodes.has(code)) continue;
+            const option = CONDITION_OPTIONS.find(condition => condition.code === code);
+            if (option) {
+              await healthApi.addCondition({ condition_code: code, display_name: option.label }, token);
             }
           }
-        } catch (conditionErr) {
-          console.warn("Conditions save warning:", conditionErr);
         }
       }
 

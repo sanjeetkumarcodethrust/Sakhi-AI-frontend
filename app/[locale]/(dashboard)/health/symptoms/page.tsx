@@ -14,36 +14,42 @@ export default function SymptomsHistoryPage() {
   const tCommon = useTranslations("Common");
   const tCheckin = useTranslations("Wellness.checkin");
   
+  const token = useAuthStore(s => s.token);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [symptoms, setSymptoms] = useState<SymptomLogResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function loadHistory() {
-      try {
-        const token = useAuthStore.getState().token;
-        if (!token) throw new Error("unauthorized");
-        // Limit to 50 for the list view
-        const data = await wellnessApi.listSymptoms(token, 50, 0);
-        setSymptoms(data);
-      } catch (err) {
-        const error = err as Error;
-        setError(error.message || "Failed to load symptom history");
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    setSymptoms([]);
+    setError(null);
+    setDeleteError("");
+    setLoading(!!token);
+    if (!token) {
+      setError("Sign in to view symptom history.");
+      return;
     }
-    loadHistory();
-  }, []);
+    void wellnessApi.listSymptoms(token, 50, 0)
+      .then(items => { if (active) setSymptoms(items); })
+      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load symptom history."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token, retry]);
 
   const handleDelete = async (id: string) => {
+    if (!token || deleting || !window.confirm("Delete this symptom entry?")) return;
+    setDeleting(id);
+    setDeleteError("");
     try {
-      const token = useAuthStore.getState().token;
-      if (!token) return;
       await wellnessApi.deleteSymptom(token, id);
-      setSymptoms(symptoms.filter(s => s.id !== id));
+      setSymptoms(items => items.filter(item => item.id !== id));
     } catch (err) {
-      console.error("Failed to delete symptom", err);
+      setDeleteError(err instanceof Error ? err.message : "Unable to delete this symptom entry.");
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -68,9 +74,11 @@ export default function SymptomsHistoryPage() {
         <p className="text-ink/70 mt-2">{t("subtitle")}</p>
       </header>
 
+      {deleteError && <p role="alert">{deleteError}</p>}
       {error ? (
         <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200">
-          {error}
+          <p role="alert">{error}</p>
+          {token && <button className="underline" onClick={() => setRetry(value => value + 1)}>Retry</button>}
         </div>
       ) : symptoms.length === 0 ? (
         <div className="bg-sand/30 p-8 rounded-2xl border border-peach/30 text-center">
@@ -100,7 +108,7 @@ export default function SymptomsHistoryPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-ink/60">
-                  <span>{new Date(log.start_date).toLocaleDateString()}</span>
+                  <span>{new Date(log.start_date + "T00:00:00").toLocaleDateString()}</span>
                   {log.cycle_day && (
                     <span className="bg-peach text-berry px-2 py-0.5 rounded text-xs font-medium">
                       Cycle Day {log.cycle_day}
@@ -114,7 +122,8 @@ export default function SymptomsHistoryPage() {
                 )}
               </div>
               <button
-                onClick={() => handleDelete(log.id)}
+                disabled={deleting !== null}
+                onClick={() => void handleDelete(log.id)}
                 className="text-ink/40 hover:text-red-500 transition-colors p-2"
                 aria-label="Delete"
               >
