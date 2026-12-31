@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState, useRef, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/lib/auth-store";
@@ -40,10 +41,13 @@ function ChatInner() {
   const { user, token, login } = useAuthStore();
   const openAnonymousModal = useAnonymousModalStore((s) => s.openModal);
   const { isExpired, isPaid, openPaywall } = useAnonymousTimerStore();
-  const { messages, isTyping, sessionId, addMessage, setMessages, setTyping, clearChat, setSessionId } = useChatStore();
+  const { messages, isTyping, sessionId, setMessages, setTyping, clearChat, setSessionId } = useChatStore();
   // We keep useVoice for TTS, but use useAudioRecorder for STT
   const { speak } = useVoice();
   
+  const sending = useRef(false);
+  const selection = useRef(0);
+  const [chatError, setChatError] = useState("");
   const [input, setInput] = useState("");
   const [inputMode, setInputMode] = useState<"text" | "voice">("text");
   
@@ -57,7 +61,7 @@ function ChatInner() {
   useEffect(() => {
     const promptParam = searchParams?.get("prompt");
     if (promptParam) {
-      setInput(promptParam);
+      setInput(promptParam.slice(0, 4000));
     }
   }, [searchParams]);
 
@@ -85,7 +89,8 @@ function ChatInner() {
       }
     } catch (err) {
       console.error("Transcription failed", err);
-      alert("Transcription failed. Please try again.");
+      if (err instanceof Error && "status" in err && err.status === 402) openPaywall();
+      else setChatError(err instanceof Error ? err.message : "Transcription failed.");
     }
   };
   
@@ -104,7 +109,7 @@ function ChatInner() {
 
   useEffect(() => {
     setConversations([]);
-    setInput("");
+    setChatError("");
     setIsSidebarOpen(false);
   }, [user?.id]);
 
@@ -118,9 +123,12 @@ function ChatInner() {
   }, [token]);
 
   const fetchConversationDetail = async (id: string) => {
-    if (!token) return;
+    if (!token || sending.current) return;
+    const version = ++selection.current;
+    setChatError("");
     try {
       const detail = await conversationApi.getConversation(id, token);
+      if (version !== selection.current) return;
       setSessionId(detail.conversation.id);
       setMessages(detail.messages.map(m => ({
         id: m.id,
@@ -130,11 +138,14 @@ function ChatInner() {
         created_at: m.created_at,
       })));
     } catch (e) {
-      console.error(e);
+      if (version === selection.current) setChatError(e instanceof Error ? e.message : "Could not open conversation.");
     }
   };
 
   const handleNewChat = () => {
+    if (sending.current) return;
+    selection.current++;
+    setChatError("");
     clearChat();
   };
 
@@ -144,8 +155,9 @@ function ChatInner() {
   }, [messages, isTyping]);
 
   async function sendMessage(content: string, overrideMode?: "text" | "voice") {
-    const trimmed = content.trim();
-    if (!trimmed || isTyping) return;
+    if (recordingState === "RECORDING" || recordingState === "PROCESSING" || recordingState === "REQUESTING_PERMISSION") return;
+    const trimmed = content.trim().slice(0, 4000);
+    if (!trimmed || sending.current) return;
 
     // Check anonymous trial timer expiration
     const isAnon = user?.isAnonymous ?? false;
@@ -156,11 +168,11 @@ function ChatInner() {
     }
     
     const currentMode = overrideMode || inputMode;
+    sending.current = true;
+    selection.current++;
+    setChatError("");
     setInput("");
     setInputMode("text");
-    
-    // Optimistic user message
-    addMessage({ role: "user", content: trimmed });
     setTyping(true);
 
     let activeToken = token;
@@ -173,12 +185,14 @@ function ChatInner() {
         const normalized = normalizeUser(anonRes.user, "");
         normalized.onboardingComplete = true;
         login(normalized, activeToken, anonRes.refresh_token);
+        setTyping(true);
       } catch (anonErr) {
         console.warn("Could not auto-start anonymous mode, falling back:", anonErr);
       }
     }
 
     if (!activeToken) {
+      sending.current = false;
       setTyping(false);
       setInput(trimmed);
       useAuthModalStore.getState().openAuthModal("chat");
@@ -230,12 +244,11 @@ function ChatInner() {
         setInput(trimmed);
         return;
       }
-      console.error(err);
-      addMessage({
-        role: "sakhi",
-        content: `I'm having trouble connecting right now. Please try again shortly.`,
-      });
+      setInput(trimmed);
+      setInputMode(currentMode);
+      setChatError(err instanceof Error ? err.message : "Could not send your message.");
     } finally {
+      sending.current = false;
       if (owner === useAuthStore.getState().user?.id) setTyping(false);
     }
   }
@@ -276,7 +289,7 @@ function ChatInner() {
             <p className="font-semibold text-ink">{t("sakhiName")}</p>
             <p className="flex items-center gap-1 text-xs text-moss">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-moss" />
-              {t("status")}
+              General chat · <Link href={`/${locale}/health`} className="underline">Ask about your health history</Link>
             </p>
           </div>
         </div>
@@ -344,7 +357,7 @@ function ChatInner() {
                         normalized.onboardingComplete = true;
                         login(normalized, res.access_token, res.refresh_token);
                         openAnonymousModal("shield");
-                      });
+                      }).catch((error: Error) => setChatError(error.message));
                     }}
                     className="rounded-xl border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-800 transition-all"
                   >
@@ -422,16 +435,19 @@ function ChatInner() {
         {/* Input Area */}
         <div className="border-t border-peach/60 bg-white/80 backdrop-blur-md p-4 shrink-0">
           <div className="mx-auto max-w-3xl relative">
+            {chatError && <p role="alert" className="mb-2 text-sm text-berry">{chatError}</p>}
             <form onSubmit={handleSubmit} className="flex gap-2 items-end">
               <div className="relative flex-1">
                 <textarea
+                  aria-label="Message Sakhi"
+                  maxLength={4000}
                   value={input}
                   onChange={(e) => {
                     setInput(e.target.value);
                     setInputMode("text");
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault();
                       sendMessage(input);
                     }
@@ -444,7 +460,8 @@ function ChatInner() {
                   <button
                     type="button"
                     onClick={recordingState === "RECORDING" ? stopRecording : startRecording}
-                    disabled={isTyping || recordingState === "PROCESSING"}
+                    aria-label={recordingState === "RECORDING" ? "Stop recording" : "Record a voice message"}
+                    disabled={isTyping || recordingState === "PROCESSING" || recordingState === "REQUESTING_PERMISSION"}
                     className={`absolute right-3 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full transition-all ${
                       recordingState === "RECORDING"
                         ? "bg-berry text-white animate-pulse"

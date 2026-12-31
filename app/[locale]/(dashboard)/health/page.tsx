@@ -3,8 +3,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/lib/auth-store";
-import { wellnessApi, type WellnessDashboardResponse } from "@/lib/api";
+import { healthApi, wellnessApi, type WellnessDashboardResponse } from "@/lib/api";
 import { HealthOnboarding } from "@/components/health/onboarding";
+import { HealthHistoryAssistant } from "@/components/health/HealthHistoryAssistant";
 import { HealthDashboard } from "@/components/health/HealthDashboard";
 import { HealthHeader } from "@/components/health/HealthHeader";
 import { FloProductTourShowcase } from "@/components/health/FloProductTourShowcase";
@@ -18,6 +19,16 @@ interface Props {
 export default function HealthPage({ params }: Props) {
   const t = useTranslations("HealthProfile");
   const token = useAuthStore((s) => s.token);
+  const userId = useAuthStore(s => s.user?.id);
+  const [consent, setConsent] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    setConsent(null);
+    if (token) void healthApi.getProfile(token).then(profile => {
+      if (active) setConsent(profile.ai_health_personalization_enabled);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [token]);
   const [dashboardData, setDashboardData] = useState<WellnessDashboardResponse | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [locale, setLocale] = useState("en");
@@ -72,8 +83,7 @@ export default function HealthPage({ params }: Props) {
     } catch (err) {
       console.error("Dashboard failed to load after onboarding", err);
     }
-    // Hard refresh fallback if data isn't immediately populated
-    window.location.href = `/${locale}/health`;
+    await fetchDashboard();
   };
 
   return (
@@ -99,7 +109,10 @@ export default function HealthPage({ params }: Props) {
         )}
 
         {loadState === "has-profile" && dashboardData && (
-          <HealthDashboard data={dashboardData} />
+          <>
+            {consent !== null && <HealthHistoryAssistant key={userId} initialConsent={consent} />}
+            <HealthDashboard data={dashboardData} />
+          </>
         )}
 
         {loadState === "error" && (
