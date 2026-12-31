@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { FoodSearchResultResponse } from "@/lib/api";
 
@@ -14,6 +14,8 @@ export function FoodSearch({ onSelect, onSearch }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<FoodSearchResultResponse[]>([]);
   const [searching, setSearching] = useState(false);
+  const requestVersion = useRef(0);
+  const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
 
   const handleSearch = useCallback(
@@ -23,13 +25,18 @@ export function FoodSearch({ onSelect, onSearch }: Props) {
         setSearched(false);
         return;
       }
+      const version = ++requestVersion.current;
+      setError("");
       setSearching(true);
       try {
         const foods = await onSearch(q.trim());
+        if (version !== requestVersion.current) return;
         setResults(foods);
         setSearched(true);
+      } catch {
+        if (version === requestVersion.current) setError("Food search failed. Please try again.");
       } finally {
-        setSearching(false);
+        if (version === requestVersion.current) setSearching(false);
       }
     },
     [onSearch]
@@ -37,6 +44,11 @@ export function FoodSearch({ onSelect, onSearch }: Props) {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
+    requestVersion.current++;
+    setSearching(false);
+    setError("");
+    setResults([]);
+    setSearched(false);
     setQuery(val);
     if (!val.trim()) {
       setResults([]);
@@ -45,7 +57,10 @@ export function FoodSearch({ onSelect, onSearch }: Props) {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") handleSearch(query);
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (!searching) void handleSearch(query);
+    }
   };
 
   return (
@@ -120,7 +135,8 @@ export function FoodSearch({ onSelect, onSearch }: Props) {
         </div>
       )}
 
-      {searched && results.length === 0 && !searching && (
+      {error && <p role="alert">{error}</p>}
+      {searched && !error && results.length === 0 && !searching && (
         <p className="text-sm text-ink/50 text-center py-4">{t("search.noResults")}</p>
       )}
     </div>

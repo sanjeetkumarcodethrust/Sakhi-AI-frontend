@@ -16,6 +16,9 @@ interface Props {
   }) => Promise<void>;
   onClose: () => void;
   defaultDate?: string;
+  defaultMeal?: typeof MEAL_TYPES[number];
+  initialQuantity?: number;
+  initialServingId?: string | null;
 }
 
 const MEAL_TYPES = ["BREAKFAST", "LUNCH", "DINNER", "SNACK", "OTHER"] as const;
@@ -27,15 +30,18 @@ const MEAL_ICONS: Record<string, string> = {
   OTHER: "🍽️",
 };
 
-export function FoodDetailModal({ food, onLog, onClose, defaultDate }: Props) {
+export function FoodDetailModal({ food, onLog, onClose, defaultDate, defaultMeal = "LUNCH", initialQuantity = 1, initialServingId }: Props) {
   const t = useTranslations("Nutrition");
   const today = defaultDate ?? localDate();
 
-  const defaultServing = food.serving_options.find((s) => s.is_default) ?? food.serving_options[0];
+  const defaultServing = initialServingId !== undefined
+    ? food.serving_options.find(s => s.id === initialServingId)
+    : food.serving_options.find(s => s.is_default) ?? food.serving_options[0];
   const [selectedServing, setSelectedServing] = useState<FoodServingOptionResponse | undefined>(defaultServing);
-  const [quantity, setQuantity] = useState(1);
-  const [meal, setMeal] = useState<typeof MEAL_TYPES[number]>("LUNCH");
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [meal, setMeal] = useState<typeof MEAL_TYPES[number]>(defaultMeal);
   const [logDate, setLogDate] = useState(today);
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const resolvedGrams = selectedServing
@@ -49,6 +55,8 @@ export function FoodDetailModal({ food, onLog, onClose, defaultDate }: Props) {
   const calcFiber = (food.fiber_g * multiplier).toFixed(1);
 
   const handleLog = async () => {
+    if (submitting || !logDate) return;
+    setError("");
     setSubmitting(true);
     try {
       await onLog({
@@ -59,6 +67,8 @@ export function FoodDetailModal({ food, onLog, onClose, defaultDate }: Props) {
         log_date: logDate,
       });
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save food entry.");
     } finally {
       setSubmitting(false);
     }
@@ -96,6 +106,7 @@ export function FoodDetailModal({ food, onLog, onClose, defaultDate }: Props) {
         </div>
 
         <div className="p-5 flex flex-col gap-5">
+          {error && <p role="alert">{error}</p>}
           {/* Allergen warnings */}
           {food.allergen_warnings.length > 0 && (
             <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-2xl">

@@ -19,21 +19,24 @@ import { MealSection } from "@/components/health/nutrition/MealSection";
 import { DailyNutritionSummary } from "@/components/health/nutrition/DailyNutritionSummary";
 import { FoodVisionUpload } from "@/components/health/nutrition/FoodVisionUpload";
 
+type Meal = NutritionLogItemCreate["meal_type"];
+
 type ModalState =
   | { type: "none" }
-  | { type: "detail"; food: FoodDetailResponse; defaultMeal?: string }
-  | { type: "edit"; item: NutritionLogItemResponse };
+  | { type: "detail"; food: FoodDetailResponse; defaultMeal?: Meal }
+  | { type: "edit"; item: NutritionLogItemResponse; food: FoodDetailResponse; meal: Meal };
 
 export default function NutritionPage() {
   const t = useTranslations("Nutrition");
-  const { user } = useAuthStore();
-  const token = user ? useAuthStore.getState().token : null;
+  const token = useAuthStore(s => s.token);
 
   const today = localDate();
   const [summary, setSummary] = useState<DailyNutritionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalState>({ type: "none" });
+  const [operationError, setOperationError] = useState("");
+  const [defaultMeal, setDefaultMeal] = useState<Meal>();
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -44,6 +47,7 @@ export default function NutritionPage() {
   const fetchSummary = useCallback(async () => {
     if (!token) return;
     try {
+      setError(null);
       const data = await nutritionApi.getTodaySummary(token, today);
       setSummary(data);
     } catch (e: unknown) {
@@ -70,10 +74,15 @@ export default function NutritionPage() {
     [token]
   );
 
-  const handleSelectFood = async (food: FoodSearchResultResponse, defaultMeal?: string) => {
+  const handleSelectFood = async (food: FoodSearchResultResponse, defaultMeal?: Meal) => {
     if (!token) return;
-    const detail = await nutritionApi.getFoodDetail(token, food.id);
-    setModal({ type: "detail", food: detail, defaultMeal });
+    setOperationError("");
+    try {
+      const detail = await nutritionApi.getFoodDetail(token, food.id);
+      setModal({ type: "detail", food: detail, defaultMeal });
+    } catch (err) {
+      setOperationError(err instanceof Error ? err.message : "Unable to open food details.");
+    }
   };
 
   const handleLogFood = async (data: NutritionLogItemCreate) => {
@@ -85,19 +94,31 @@ export default function NutritionPage() {
 
   const handleDeleteItem = async (itemId: string) => {
     if (!token) return;
-    await nutritionApi.deleteLogItem(token, itemId);
-    showToast(t("toast.foodDeleted"));
-    await fetchSummary();
+    setOperationError("");
+    try {
+      await nutritionApi.deleteLogItem(token, itemId);
+      showToast(t("toast.foodDeleted"));
+      await fetchSummary();
+    } catch (err) {
+      setOperationError(err instanceof Error ? err.message : "Unable to delete this entry.");
+    }
   };
 
-  const handleAddFoodForMeal = async () => {
-    // If user clicks "+ Add food" on a specific meal, pre-populate meal
-    // We open the search with the selected meal preset
+  async function editFood(item: NutritionLogItemResponse, meal: Meal) {
     if (!token) return;
-    // Simply open in add mode with a default meal — user can search
-    setModal({ type: "none" });
-    // We'll just focus the search. The search → select flow sets meal via modal.
-  };
+    setOperationError("");
+    try {
+      const food = await nutritionApi.getFoodDetail(token, item.food_id);
+      setModal({ type: "edit", item, food, meal });
+    } catch (err) {
+      setOperationError(err instanceof Error ? err.message : "Unable to open this entry.");
+    }
+  }
+
+  function addFoodForMeal(meal: Meal) {
+    setDefaultMeal(meal);
+    document.getElementById("food-search-input")?.focus();
+  }
 
   if (!token) {
     return (
@@ -146,7 +167,7 @@ export default function NutritionPage() {
         <div>
           <h1 className="text-2xl font-bold text-ink">{t("hub.title")}</h1>
           <p className="text-sm text-ink/50 mt-0.5">
-            {new Date(today).toLocaleDateString(undefined, {
+            {new Date(today + "T00:00:00").toLocaleDateString(undefined, {
               weekday: "long",
               month: "long",
               day: "numeric",
@@ -172,12 +193,13 @@ export default function NutritionPage() {
         </div>
       )}
 
+      {operationError && <p role="alert">{operationError}</p>}
       {/* Food search */}
       <div className="rounded-2xl border border-peach/20 bg-white p-5">
         <h2 className="text-sm font-semibold text-ink mb-3">{t("search.title")}</h2>
         <FoodSearch
           onSearch={handleSearch}
-          onSelect={(food) => handleSelectFood(food)}
+          onSelect={(food) => handleSelectFood(food, defaultMeal)}
         />
       </div>
 
@@ -194,9 +216,9 @@ export default function NutritionPage() {
             <MealSection
               key={meal.meal_type}
               meal={meal}
-              onEditItem={(item) => setModal({ type: "edit", item })}
+              onEditItem={(item) => void editFood(item, meal.meal_type as Meal)}
               onDeleteItem={handleDeleteItem}
-              onAddFood={() => handleAddFoodForMeal()}
+              onAddFood={() => addFoodForMeal(meal.meal_type as Meal)}
             />
           ))}
         </div>
@@ -209,6 +231,21 @@ export default function NutritionPage() {
           onLog={handleLogFood}
           onClose={() => setModal({ type: "none" })}
           defaultDate={today}
+          defaultMeal={modal.defaultMeal}
+        />
+      )}
+      {modal.type === "edit" && (
+        <FoodDetailModal
+          food={modal.food}
+          initialQuantity={modal.item.quantity_servings}
+          initialServingId={modal.item.serving_option_id}
+          defaultMeal={modal.meal}
+          defaultDate={today}
+          onClose={() => setModal({ type: "none" })}
+          onLog={async ({ serving_option_id, quantity_servings, meal_type, log_date }) => {
+            await nutritionApi.updateLogItem(token, modal.item.id, { serving_option_id, quantity_servings, meal_type, log_date });
+            await fetchSummary();
+          }}
         />
       )}
     </div>
