@@ -5,7 +5,6 @@ import { useAuthStore } from "@/lib/auth-store";
 import { request } from "@/lib/api";
 import { localDate } from "@/lib/local-date";
 import { WearableReading } from "@/components/health/WearableReading";
-import { HealthHeader } from "@/components/health/HealthHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -134,7 +133,6 @@ export default function JournalPage() {
   const current = data.entries.find(e => e.kind === kind && e.day === day);
   return (
     <div className="signature-journal">
-      <HealthHeader />
       <div className="signature-intro-panel mb-5">
         <h2 className="text-3xl">My health journal</h2>
         <p className="mt-2">Wellbeing · {day} · {rating === null ? "Add a rating and check in with your energy" : rating + " / 100"}</p>

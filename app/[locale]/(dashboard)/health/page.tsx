@@ -7,7 +7,6 @@ import { wellnessApi, type WellnessDashboardResponse } from "@/lib/api";
 import { HealthOnboarding } from "@/components/health/onboarding";
 import { HealthHistoryAssistant } from "@/components/health/HealthHistoryAssistant";
 import { HealthDashboard } from "@/components/health/HealthDashboard";
-import { HealthHeader } from "@/components/health/HealthHeader";
 import { FloProductTourShowcase } from "@/components/health/FloProductTourShowcase";
 
 type LoadState = "loading" | "no-auth" | "no-profile" | "has-profile" | "error";
@@ -64,8 +63,6 @@ export default function HealthPage({ params }: Props) {
   return (
     <div className="signature-health flex flex-1 flex-col pb-8">
       <div className="w-full flex-1">
-        <HealthHeader />
-
         {loadState === "loading" && (
           <div className="flex items-center justify-center py-24">
             <div className="flex flex-col items-center gap-3 text-ink/40">
