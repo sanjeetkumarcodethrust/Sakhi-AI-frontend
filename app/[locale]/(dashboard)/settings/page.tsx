@@ -7,6 +7,7 @@ import { authApi } from "@/lib/api";
 import { useAuthStore, type SupportedLanguage } from "@/lib/auth-store";
 import { useAnonymousModalStore } from "@/lib/anonymous-modal-store";
 import { getHighContrast, setHighContrast } from "@/components/accessibility/AccessibilityInit";
+import { useNotificationStore } from "@/lib/notification-store";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ShieldCheck, Key, EyeOff, UserPlus } from "lucide-react";
@@ -31,7 +32,8 @@ export default function SettingsPage() {
   const t = useTranslations("Settings");
   const tNav = useTranslations("Navigation");
 
-  const [notifications, setNotifications] = useState(true);
+  const notifications = useNotificationStore((s) => s.notificationsEnabled);
+  const setNotifications = useNotificationStore((s) => s.setNotificationsEnabled);
   const [highContrast, setHighContrastState] = useState(false);
   const [selectedLang, setSelectedLang] = useState<SupportedLanguage>(user?.language ?? "en");
   const [saved, setSaved] = useState(false);
@@ -145,7 +147,7 @@ export default function SettingsPage() {
               role="switch"
               aria-checked={notifications}
               aria-label={t("notificationsSwitchLabel")}
-              onClick={() => setNotifications((n) => !n)}
+              onClick={() => setNotifications(!notifications)}
               className={[
                 "relative h-7 w-12 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-berry/40",
                 notifications ? "bg-gradient-to-r from-rose to-berry" : "bg-peach/60",

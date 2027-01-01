@@ -29,6 +29,7 @@ export function AppNav() {
 
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const notifButtonRef = useRef<HTMLButtonElement>(null);
   const unreadCount = useNotificationStore((s) => s.unreadCount);
 
   const { secondsRemaining, isExpired, isPaid, openPaywall } = useAnonymousTimerStore();
@@ -54,6 +55,7 @@ export function AppNav() {
 
   useEffect(() => {
     setMenuOpen(false);
+    setNotifDropdownOpen(false);
   }, [pathname]);
 
   // Client-side auth guard for private user pages only
@@ -93,13 +95,23 @@ export function AppNav() {
 
   useEffect(() => {
     if (!notifDropdownOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setNotifDropdownOpen(false);
+        notifButtonRef.current?.focus();
+      }
+    }
     function handleClickOutside(e: MouseEvent) {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifDropdownOpen(false);
       }
     }
+    document.addEventListener("keydown", handleKeyDown);
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
   }, [notifDropdownOpen]);
 
   function handleLogout() {
@@ -151,15 +163,17 @@ export function AppNav() {
 
           <div className="relative" ref={notifRef}>
             <button
+              ref={notifButtonRef}
               type="button"
               onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
               className="relative rounded-full p-2 text-ink/60 transition-all hover:bg-peach/40"
               aria-label={t("notifications")}
               aria-expanded={notifDropdownOpen}
+              aria-controls="notification-dropdown"
             >
               <BellIcon className="h-5 w-5" aria-hidden="true" />
               {unreadCount > 0 ? (
-                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-berry px-1 text-[10px] font-bold text-white shadow-xs">
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-berry px-1 text-[10px] font-bold text-white shadow-sm">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               ) : (

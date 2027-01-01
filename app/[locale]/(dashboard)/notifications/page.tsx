@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
   CheckCheck,
@@ -11,11 +11,16 @@ import {
   ShieldCheck,
   Clock,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { useNotificationStore, NOTIFICATION_INTERVAL_MS } from "@/lib/notification-store";
+import {
+  getLocalizedNotificationUrl,
+  useNotificationStore,
+  NOTIFICATION_INTERVAL_MS,
+} from "@/lib/notification-store";
 import { useAuthStore } from "@/lib/auth-store";
 import type { ApiNotificationItem } from "@/lib/api";
 import { useLocale } from "next-intl";
@@ -25,6 +30,8 @@ type NotificationFilter = "all" | "cycle" | "energy" | "activity" | "learning" |
 export default function NotificationsPage() {
   const locale = useLocale();
   const isHi = locale === "hi";
+  const prefix = locale === "en" ? "" : `/${locale}`;
+  const getHref = (path: string) => `${prefix}${path}`;
 
   const FILTER_TABS: { key: NotificationFilter; label: string; icon: string }[] = isHi
     ? [
@@ -43,9 +50,14 @@ export default function NotificationsPage() {
         { key: "learning", label: "Learning & Modules", icon: "📚" },
         { key: "system", label: "System & Safety", icon: "🛡️" },
       ];
+
   const {
     notifications,
     unreadCount,
+    isLoading,
+    error,
+    notificationsEnabled,
+    fetchNotifications,
     markAsRead,
     markAllAsRead,
     deleteNotification,
@@ -61,14 +73,23 @@ export default function NotificationsPage() {
 
   const [activeFilter, setActiveFilter] = useState<NotificationFilter>("all");
   const [isSimulating, setIsSimulating] = useState(false);
+  const [isClearingRead, setIsClearingRead] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<string>("period_cycle");
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
-  // Next cadence countdown calculation
+  useEffect(() => {
+    void fetchNotifications();
+    setNowMs(Date.now());
+    const timer = setInterval(() => setNowMs(Date.now()), 30 * 1000);
+    return () => clearInterval(timer);
+  }, [fetchNotifications]);
+
+  // Next cadence countdown calculation (avoids SSR hydration mismatch & ticks live)
   const nextTickRemainingMs = useMemo(() => {
-    if (!lastTickTime) return 0;
-    const elapsed = Date.now() - lastTickTime;
+    if (!lastTickTime || nowMs === null) return 0;
+    const elapsed = nowMs - lastTickTime;
     return Math.max(0, NOTIFICATION_INTERVAL_MS - elapsed);
-  }, [lastTickTime]);
+  }, [lastTickTime, nowMs]);
 
   const nextTickHours = Math.floor(nextTickRemainingMs / (1000 * 60 * 60));
   const nextTickMins = Math.floor((nextTickRemainingMs % (1000 * 60 * 60)) / (1000 * 60));
@@ -112,10 +133,15 @@ export default function NotificationsPage() {
     (n) => n.notification_type === "energy_insight" && !n.is_read
   ).length;
 
+  const readCount = notifications.filter((n) => n.is_read).length;
+
   const handleSimulateAlert = async () => {
     setIsSimulating(true);
     try {
       await triggerEngineTick(selectedTopic, true);
+      setNowMs(Date.now());
+    } catch {
+      // Keep UI responsive without unhandled rejection
     } finally {
       setIsSimulating(false);
     }
@@ -128,8 +154,12 @@ export default function NotificationsPage() {
         "PCOS & Hormonal Equilibrium Masterclass",
         "mod_pcos_masterclass_1",
         "Clinical Modules",
-        "New comprehensive evidence-backed module explaining androgen regulation and cycle recovery."
+        isHi
+          ? "एंड्रोजन संतुलन और चक्र सुधार की व्याख्या करने वाला नया प्रमाण-आधारित मॉड्यूल।"
+          : "New comprehensive evidence-backed module explaining androgen regulation and cycle recovery."
       );
+    } catch {
+      // Keep UI responsive without unhandled rejection
     } finally {
       setIsSimulating(false);
     }
@@ -137,13 +167,16 @@ export default function NotificationsPage() {
 
   const handleClearRead = async () => {
     const readItems = notifications.filter((n) => n.is_read);
-    for (const item of readItems) {
-      await deleteNotification(item.id);
+    if (readItems.length === 0) return;
+    setIsClearingRead(true);
+    try {
+      await Promise.all(readItems.map((item) => deleteNotification(item.id)));
+    } catch {
+      // Keep UI responsive without unhandled rejection
+    } finally {
+      setIsClearingRead(false);
     }
   };
-
-  const prefix = locale === "en" ? "" : `/${locale}`;
-  const getHref = (path: string) => `${prefix}${path}`;
 
   return (
     <div className="signature-utility mx-auto max-w-6xl px-4 py-8 md:px-8">
@@ -175,7 +208,7 @@ export default function NotificationsPage() {
         <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-peach/80 bg-gradient-to-r from-peach/30 via-white to-blush/30 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-berry text-white">
-              <Bell className="h-5 w-5" />
+              <Bell className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
               <p className="text-sm font-semibold text-ink">
@@ -190,11 +223,25 @@ export default function NotificationsPage() {
           </div>
           <button
             type="button"
-            onClick={requestBrowserPermission}
+            onClick={() => void requestBrowserPermission()}
             className="inline-flex shrink-0 items-center justify-center rounded-xl bg-berry px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose"
           >
             {isHi ? "सूचनाएं चालू करें" : "Allow Notifications"}
           </button>
+        </div>
+      )}
+
+      {browserPermission === "denied" && (
+        <div className="mb-6 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-ink/70">
+          {isHi
+            ? "डेस्कटॉप ब्राउज़र सूचनाएं अवरुद्ध हैं। इन्हें चालू करने के लिए अपनी ब्राउज़र साइट सेटिंग्स अपडेट करें।"
+            : "Native browser notifications are blocked. Update your browser site settings if you want desktop push alerts."}
+        </div>
+      )}
+
+      {error && (
+        <div role="alert" className="mb-6 rounded-2xl border border-rose/30 bg-rose/10 px-4 py-3 text-xs font-medium text-rose">
+          {error}
         </div>
       )}
 
@@ -206,7 +253,7 @@ export default function NotificationsPage() {
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
               <div className="max-w-2xl">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-berry shadow-sm">
-                  <span className="h-2 w-2 rounded-full bg-rose animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-rose animate-pulse" aria-hidden="true" />
                   {isHi ? "सखी 2-घंटे का चक्र इंजन" : "Sakhi 2-Hour Intelligence Engine"}
                 </div>
                 <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">
@@ -223,7 +270,7 @@ export default function NotificationsPage() {
               <div className="flex min-w-0 flex-col gap-3 rounded-3xl border border-white/70 bg-white/80 p-4 shadow-soft backdrop-blur-sm sm:w-56">
                 <div className="flex items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose to-berry text-lg text-white shadow-sm">
-                    <Bell className="h-6 w-6" />
+                    <Bell className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink/45">
@@ -235,11 +282,11 @@ export default function NotificationsPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs text-ink/55">
                   <div className="rounded-2xl bg-peach/35 p-2.5">
                     <p className="font-semibold text-ink">{cycleCount}</p>
-                    <p className="mt-0.5 text-[11px]">Cycle & Fertile</p>
+                    <p className="mt-0.5 text-[11px]">{isHi ? "चक्र व उर्वरता" : "Cycle & Fertile"}</p>
                   </div>
                   <div className="rounded-2xl bg-mint/40 p-2.5">
                     <p className="font-semibold text-ink">{energyCount}</p>
-                    <p className="mt-0.5 text-[11px]">Energy Insights</p>
+                    <p className="mt-0.5 text-[11px]">{isHi ? "ऊर्जा अंतर्दृष्टि" : "Energy Insights"}</p>
                   </div>
                 </div>
               </div>
@@ -250,29 +297,34 @@ export default function NotificationsPage() {
           <div className="rounded-2xl border border-peach/80 bg-white/90 p-4 shadow-sm backdrop-blur-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-berry" />
+                <Clock className="h-4 w-4 text-berry" aria-hidden="true" />
                 <span className="text-xs font-bold uppercase tracking-wider text-ink/70">
-                  Cadence: Every 2 Hours
+                  {isHi ? "अंतराल: हर 2 घंटे" : "Cadence: Every 2 Hours"}
                 </span>
                 <span className="rounded-full bg-mint/40 px-2 py-0.5 text-[11px] font-semibold text-teal-800">
-                  {nextTickRemainingMs > 0
-                    ? `Next in ~${nextTickHours}h ${nextTickMins}m`
-                    : "Due now"}
+                  {!notificationsEnabled
+                    ? (isHi ? "सेटिंग्स में बंद" : "Paused in Settings")
+                    : nextTickRemainingMs > 0
+                    ? (isHi
+                        ? `अगला ~${nextTickHours}घं ${nextTickMins}मि में`
+                        : `Next in ~${nextTickHours}h ${nextTickMins}m`)
+                    : (isHi ? "अभी देय" : "Due now")}
                 </span>
               </div>
 
               {/* Quick simulation controls */}
               <div className="flex flex-wrap items-center gap-2">
                 <select
+                  aria-label={isHi ? "अलर्ट विषय चुनें" : "Select alert topic"}
                   value={selectedTopic}
                   onChange={(e) => setSelectedTopic(e.target.value)}
                   className="rounded-xl border border-peach/80 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink focus:border-berry focus:outline-none"
                 >
-                  <option value="period_cycle">🌸 Period Cycle</option>
-                  <option value="ovulation">✨ Ovulation / Fertile</option>
-                  <option value="energy">⚡ Energy Forecast</option>
-                  <option value="activity">💧 Activity / Hydration</option>
-                  <option value="learning">📚 Learning Byte</option>
+                  <option value="period_cycle">{isHi ? "🌸 पीरियड चक्र" : "🌸 Period Cycle"}</option>
+                  <option value="ovulation">{isHi ? "✨ ओव्यूलेशन / उर्वरता" : "✨ Ovulation / Fertile"}</option>
+                  <option value="energy">{isHi ? "⚡ ऊर्जा पूर्वानुमान" : "⚡ Energy Forecast"}</option>
+                  <option value="activity">{isHi ? "💧 गतिविधि / जलपान" : "💧 Activity / Hydration"}</option>
+                  <option value="learning">{isHi ? "📚 शिक्षण टिप" : "📚 Learning Byte"}</option>
                 </select>
 
                 <Button
@@ -283,8 +335,8 @@ export default function NotificationsPage() {
                   size="sm"
                   className="text-xs"
                 >
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                  Trigger Alert
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  {isHi ? "अलर्ट भेजें" : "Trigger Alert"}
                 </Button>
 
                 <Button
@@ -295,8 +347,8 @@ export default function NotificationsPage() {
                   size="sm"
                   className="text-xs"
                 >
-                  <BookOpen className="mr-1.5 h-3.5 w-3.5" />
-                  Publish Module
+                  <BookOpen className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  {isHi ? "मॉड्यूल प्रकाशित करें" : "Publish Module"}
                 </Button>
               </div>
             </div>
@@ -319,7 +371,7 @@ export default function NotificationsPage() {
                   ].join(" ")}
                   aria-pressed={active}
                 >
-                  <span>{tab.icon}</span>
+                  <span aria-hidden="true">{tab.icon}</span>
                   <span>{tab.label}</span>
                 </button>
               );
@@ -331,14 +383,14 @@ export default function NotificationsPage() {
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                onClick={() => markAllAsRead()}
+                onClick={() => void markAllAsRead()}
                 variant="secondary"
                 size="sm"
                 className="text-xs"
                 disabled={unreadCount === 0}
               >
-                <CheckCheck className="mr-1.5 h-3.5 w-3.5 text-berry" />
-                Mark All Read
+                <CheckCheck className="mr-1.5 h-3.5 w-3.5 text-berry" aria-hidden="true" />
+                {isHi ? "सभी पढ़ा हुआ मार्क करें" : "Mark All Read"}
               </Button>
               <Button
                 type="button"
@@ -346,50 +398,69 @@ export default function NotificationsPage() {
                 variant="secondary"
                 size="sm"
                 className="text-xs text-ink/60 hover:text-rose"
+                disabled={readCount === 0 || isClearingRead}
               >
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                Clear Read
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                {isHi ? "पढ़ी हुई हटाएं" : "Clear Read"}
               </Button>
             </div>
 
             <Link
-              href="/chat"
+              href={getHref("/chat")}
               className="inline-flex items-center gap-1 rounded-full border border-peach/70 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:border-berry/30 hover:bg-blush/40"
             >
-              Ask Sakhi AI →
+              {isHi ? "सखी AI से पूछें →" : "Ask Sakhi AI →"}
             </Link>
           </div>
 
           {/* List of Notifications */}
           <div className="space-y-3">
-            {visibleNotifications.length === 0 ? (
+            {isLoading && notifications.length === 0 ? (
               <Card padding="lg" className="text-center py-12">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blush/60 text-2xl">
+                <Loader2 className="mx-auto h-8 w-8 animate-spin text-berry" aria-hidden="true" />
+                <p className="mt-3 text-sm font-medium text-ink/65">
+                  {isHi ? "सूचनाएं लोड हो रही हैं..." : "Loading notifications..."}
+                </p>
+              </Card>
+            ) : visibleNotifications.length === 0 ? (
+              <Card padding="lg" className="text-center py-12">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blush/60 text-2xl" aria-hidden="true">
                   🔔
                 </span>
-                <p className="mt-4 font-display text-xl font-bold text-ink">No alerts found</p>
+                <p className="mt-4 font-display text-xl font-bold text-ink">
+                  {isHi ? "कोई अलर्ट नहीं मिला" : "No alerts found"}
+                </p>
                 <p className="mt-1 text-xs text-ink/60 max-w-sm mx-auto">
                   {activeFilter === "all"
-                    ? "Your notifications feed is clear! The engine runs every 2 hours to provide fresh cycle insights."
-                    : "No notifications currently match this filter tab."}
+                    ? (isHi
+                        ? "आपका सूचना फ़ीड खाली है! नया चक्र अपडेट देने के लिए इंजन हर 2 घंटे में चलता है।"
+                        : "Your notifications feed is clear! The engine runs every 2 hours to provide fresh cycle insights.")
+                    : (isHi
+                        ? "इस फ़िल्टर टैब में अभी कोई सूचना नहीं है।"
+                        : "No notifications currently match this filter tab.")}
                 </p>
                 <div className="mt-5 flex justify-center gap-2">
                   <Button
                     type="button"
-                    onClick={() => handleSimulateAlert()}
+                    onClick={handleSimulateAlert}
+                    disabled={isSimulating}
                     variant="primary"
                     size="sm"
                   >
-                    Generate Test Alert
+                    {isHi ? "टेस्ट अलर्ट बनाएं" : "Generate Test Alert"}
                   </Button>
                 </div>
               </Card>
             ) : (
               visibleNotifications.map((item) => {
-                const meta = getItemVisuals(item.notification_type);
-                const actionUrl = item.metadata?.action_url || meta.defaultUrl;
+                const meta = getItemVisuals(item.notification_type, isHi);
+                const actionUrl = getLocalizedNotificationUrl(
+                  item.metadata?.action_url,
+                  locale,
+                  meta.defaultUrl
+                );
                 const cta = item.metadata?.cta || meta.defaultCta;
-                const timeAgo = formatTimeAgo(item.created_at);
+                const timeAgo = formatTimeAgo(item.created_at, nowMs, isHi);
 
                 return (
                   <Card
@@ -409,6 +480,7 @@ export default function NotificationsPage() {
                           "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl shadow-sm",
                           meta.bgClass,
                         ].join(" ")}
+                        aria-hidden="true"
                       >
                         {meta.icon}
                       </span>
@@ -426,7 +498,7 @@ export default function NotificationsPage() {
                               </h2>
                               {!item.is_read && (
                                 <span className="rounded-full bg-rose/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-berry">
-                                  New
+                                  {isHi ? "नया" : "New"}
                                 </span>
                               )}
                             </div>
@@ -445,31 +517,32 @@ export default function NotificationsPage() {
                           <Link
                             href={actionUrl}
                             onClick={() => {
-                              if (!item.is_read) markAsRead(item.id);
+                              if (!item.is_read) void markAsRead(item.id);
                             }}
                             className="inline-flex items-center gap-1 rounded-full bg-berry px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose"
                           >
                             <span>{cta}</span>
-                            <ExternalLink className="h-3 w-3" />
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </Link>
 
                           {!item.is_read && (
                             <button
                               type="button"
-                              onClick={() => markAsRead(item.id)}
+                              onClick={() => void markAsRead(item.id)}
                               className="rounded-full border border-peach/80 bg-white px-3 py-1.5 text-xs font-medium text-ink/70 transition hover:border-berry/30 hover:text-ink"
                             >
-                              Mark Read
+                              {isHi ? "पढ़ा हुआ मार्क करें" : "Mark Read"}
                             </button>
                           )}
 
                           <button
                             type="button"
-                            onClick={() => deleteNotification(item.id)}
+                            onClick={() => void deleteNotification(item.id)}
                             className="rounded-full p-1.5 text-ink/40 transition hover:bg-peach/30 hover:text-rose"
-                            title="Delete notification"
+                            title={isHi ? "सूचना हटाएं" : "Delete notification"}
+                            aria-label={isHi ? "सूचना हटाएं" : "Delete notification"}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -486,35 +559,39 @@ export default function NotificationsPage() {
           {/* Cadence Engine Info Card */}
           <Card padding="lg" className="border-berry/20 bg-gradient-to-br from-white via-blush/30 to-lavender/30">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-berry" />
+              <Sparkles className="h-4 w-4 text-berry" aria-hidden="true" />
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-berry">
-                Autonomous Engine
+                {isHi ? "स्वचालित इंजन" : "Autonomous Engine"}
               </p>
             </div>
-            <p className="mt-2 text-sm font-bold text-ink">How 2-Hour Alerts Work</p>
+            <p className="mt-2 text-sm font-bold text-ink">
+              {isHi ? "2-घंटे के अलर्ट कैसे काम करते हैं" : "How 2-Hour Alerts Work"}
+            </p>
             <p className="mt-1 text-xs leading-relaxed text-ink/70">
-              Sakhi calculates your biological cycle and dispatches alternating reminders every 2 hours:
+              {isHi
+                ? "सखी आपके जैविक चक्र के आधार पर हर 2 घंटे में बारी-बारी से रिमाइंडर भेजती है:"
+                : "Sakhi calculates your biological cycle and dispatches alternating reminders every 2 hours:"}
             </p>
             <ul className="mt-3 space-y-2 text-xs text-ink/75">
               <li className="flex items-center gap-2">
-                <span>🌸</span>
-                <span><strong>Period Cycle:</strong> Luteal & follicular phases</span>
+                <span aria-hidden="true">🌸</span>
+                <span><strong>{isHi ? "पीरियड चक्र:" : "Period Cycle:"}</strong> {isHi ? "ल्यूटियल और फॉलिक्युलर चरण" : "Luteal & follicular phases"}</span>
               </li>
               <li className="flex items-center gap-2">
-                <span>✨</span>
-                <span><strong>Fertility Window:</strong> Ovulation & peak fertility</span>
+                <span aria-hidden="true">✨</span>
+                <span><strong>{isHi ? "उर्वरता विंडो:" : "Fertility Window:"}</strong> {isHi ? "ओव्यूलेशन और चरम उर्वरता" : "Ovulation & peak fertility"}</span>
               </li>
               <li className="flex items-center gap-2">
-                <span>⚡</span>
-                <span><strong>Energy Levels:</strong> Metabolic peak vs rest</span>
+                <span aria-hidden="true">⚡</span>
+                <span><strong>{isHi ? "ऊर्जा स्तर:" : "Energy Levels:"}</strong> {isHi ? "उच्च ऊर्जा बनाम विश्राम" : "Metabolic peak vs rest"}</span>
               </li>
               <li className="flex items-center gap-2">
-                <span>💧</span>
-                <span><strong>Activity:</strong> Hydration & gentle pelvic movement</span>
+                <span aria-hidden="true">💧</span>
+                <span><strong>{isHi ? "गतिविधि:" : "Activity:"}</strong> {isHi ? "जलपान और हल्की स्ट्रेचिंग" : "Hydration & gentle pelvic movement"}</span>
               </li>
               <li className="flex items-center gap-2">
-                <span>📚</span>
-                <span><strong>Curriculum:</strong> Newly published modules</span>
+                <span aria-hidden="true">📚</span>
+                <span><strong>{isHi ? "पाठ्यक्रम:" : "Curriculum:"}</strong> {isHi ? "नए प्रकाशित मॉड्यूल" : "Newly published modules"}</span>
               </li>
             </ul>
           </Card>
@@ -522,26 +599,28 @@ export default function NotificationsPage() {
           {/* Quick Shortcuts */}
           <Card padding="lg">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink/45">
-              Health Shortcuts
+              {isHi ? "स्वास्थ्य शॉर्टकट" : "Health Shortcuts"}
             </p>
             <div className="mt-3 space-y-2">
-              <NavLink href="/tools/period-calculator" label="Period Calculator" icon="🩸" />
-              <NavLink href="/tools/ovulation-calculator" label="Ovulation Calculator" icon="✨" />
-              <NavLink href="/learn" label="Learning Curriculum" icon="📖" />
-              <NavLink href="/chat" label="Chat with Sakhi AI" icon="💬" />
+              <NavLink href={getHref("/tools/period-calculator")} label={isHi ? "पीरियड कैलकुलेटर" : "Period Calculator"} icon="🩸" />
+              <NavLink href={getHref("/tools/ovulation-calculator")} label={isHi ? "ओव्यूलेशन कैलकुलेटर" : "Ovulation Calculator"} icon="✨" />
+              <NavLink href={getHref("/learn")} label={isHi ? "शिक्षण पाठ्यक्रम" : "Learning Curriculum"} icon="📖" />
+              <NavLink href={getHref("/chat")} label={isHi ? "सखी AI से चैट करें" : "Chat with Sakhi AI"} icon="💬" />
             </div>
           </Card>
 
           {/* Privacy Guarantee */}
           <Card padding="lg" className="border-peach/70 bg-gradient-to-br from-mint/30 to-white">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-teal-700" />
+              <ShieldCheck className="h-4 w-4 text-teal-700" aria-hidden="true" />
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-                Sakhi AI Privacy
+                {isHi ? "सखी AI गोपनीयता" : "Sakhi AI Privacy"}
               </p>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink/70">
-              In Anonymous Mode, health calculations remain private. No email, biometric ID, or personal data is collected or tracked.
+              {isHi
+                ? "अनाम मोड में आपकी स्वास्थ्य गणनाएं निजी रहती हैं। कोई ईमेल, बायोमेट्रिक आईडी या व्यक्तिगत डेटा एकत्र नहीं किया जाता।"
+                : "In Anonymous Mode, health calculations remain private. No email, biometric ID, or personal data is collected or tracked."}
             </p>
           </Card>
         </aside>
@@ -557,97 +636,97 @@ function NavLink({ href, label, icon }: { href: string; label: string; icon: str
       className="flex items-center justify-between rounded-xl border border-peach/60 bg-white px-3.5 py-2.5 text-xs font-semibold text-ink transition hover:border-berry/25 hover:bg-blush/40"
     >
       <span className="flex items-center gap-2">
-        <span>{icon}</span>
+        <span aria-hidden="true">{icon}</span>
         <span>{label}</span>
       </span>
-      <span>→</span>
+      <span aria-hidden="true">→</span>
     </Link>
   );
 }
 
-function getItemVisuals(type: ApiNotificationItem["notification_type"]) {
+function getItemVisuals(type: ApiNotificationItem["notification_type"], isHi: boolean) {
   switch (type) {
     case "cycle_alert":
       return {
         icon: "🌸",
-        tag: "Cycle Rhythm",
+        tag: isHi ? "चक्र लय" : "Cycle Rhythm",
         bgClass: "bg-rose/15 text-rose",
         defaultUrl: "/tools/period-calculator",
-        defaultCta: "Check Period Rhythm",
+        defaultCta: isHi ? "पीरियड चक्र देखें" : "Check Period Rhythm",
       };
     case "ovulation_alert":
       return {
         icon: "✨",
-        tag: "Ovulation & Fertility",
+        tag: isHi ? "ओव्यूलेशन व उर्वरता" : "Ovulation & Fertility",
         bgClass: "bg-lavender/60 text-berry",
         defaultUrl: "/tools/ovulation-calculator",
-        defaultCta: "View Fertile Window",
+        defaultCta: isHi ? "उर्वर दिन देखें" : "View Fertile Window",
       };
     case "energy_insight":
       return {
         icon: "⚡",
-        tag: "Energy Forecast",
+        tag: isHi ? "ऊर्जा पूर्वानुमान" : "Energy Forecast",
         bgClass: "bg-peach/40 text-amber-600",
         defaultUrl: "/dashboard",
-        defaultCta: "Energy Forecast",
+        defaultCta: isHi ? "ऊर्जा पूर्वानुमान" : "Energy Forecast",
       };
     case "activity_checkin":
       return {
         icon: "💧",
-        tag: "Hydration & Movement",
+        tag: isHi ? "जलपान व गतिविधि" : "Hydration & Movement",
         bgClass: "bg-mint/40 text-teal-700",
         defaultUrl: "/dashboard",
-        defaultCta: "Log Activity",
+        defaultCta: isHi ? "गतिविधि दर्ज करें" : "Log Activity",
       };
     case "module_published":
       return {
         icon: "📢",
-        tag: "New Module Published",
+        tag: isHi ? "नया मॉड्यूल" : "New Module Published",
         bgClass: "bg-blush text-berry",
         defaultUrl: "/learn",
-        defaultCta: "Explore Module",
+        defaultCta: isHi ? "मॉड्यूल देखें" : "Explore Module",
       };
     case "learning_tip":
       return {
         icon: "📚",
-        tag: "Clinical Byte",
+        tag: isHi ? "स्वास्थ्य सीख" : "Clinical Byte",
         bgClass: "bg-lavender/40 text-berry",
         defaultUrl: "/learn",
-        defaultCta: "Read Guide",
+        defaultCta: isHi ? "गाइड पढ़ें" : "Read Guide",
       };
     case "lesson_completed":
       return {
         icon: "🎉",
-        tag: "Milestone",
+        tag: isHi ? "उपलब्धि" : "Milestone",
         bgClass: "bg-mint/40 text-teal-800",
         defaultUrl: "/learn",
-        defaultCta: "Next Lesson",
+        defaultCta: isHi ? "अगला पाठ" : "Next Lesson",
       };
     default:
       return {
         icon: "🔔",
-        tag: "System",
+        tag: isHi ? "सिस्टम" : "System",
         bgClass: "bg-peach/30 text-ink",
         defaultUrl: "/dashboard",
-        defaultCta: "View Details",
+        defaultCta: isHi ? "विवरण देखें" : "View Details",
       };
   }
 }
 
-function formatTimeAgo(dateStr: string) {
+function formatTimeAgo(dateStr: string, nowMs: number | null, isHi: boolean) {
+  if (nowMs === null) return isHi ? "अभी-अभी" : "Just now";
   try {
     const timestamp = new Date(dateStr).getTime();
-    if (isNaN(timestamp)) return "Just now";
-    const diff = Date.now() - timestamp;
+    if (isNaN(timestamp)) return isHi ? "अभी-अभी" : "Just now";
+    const diff = nowMs - timestamp;
     const mins = Math.floor(diff / (1000 * 60));
-    if (mins < 1) return "Just now";
-    if (mins < 60) return `${mins}m ago`;
+    if (mins < 1) return isHi ? "अभी-अभी" : "Just now";
+    if (mins < 60) return isHi ? `${mins} मिनट पहले` : `${mins}m ago`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
+    if (hours < 24) return isHi ? `${hours} घंटे पहले` : `${hours}h ago`;
     const days = Math.floor(hours / 24);
-    return `${days}d ago`;
+    return isHi ? `${days} दिन पहले` : `${days}d ago`;
   } catch {
-    return "Recently";
+    return isHi ? "हाल ही में" : "Recently";
   }
 }
-
