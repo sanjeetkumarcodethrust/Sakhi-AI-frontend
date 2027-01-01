@@ -14,6 +14,7 @@ import { CycleHistory } from "./CycleHistory";
 import { EmptyState } from "./EmptyState";
 import { PeriodLogForm } from "./PeriodLogForm";
 import { CycleCalendar } from "./CycleCalendar";
+import { CycleTrendChart } from "./CycleTrendChart";
 
 export function CycleDashboard() {
   const t = useTranslations("CycleTracker");
@@ -27,6 +28,7 @@ export function CycleDashboard() {
   
   const [isLoading, setIsLoading] = useState(true);
   const [isLogging, setIsLogging] = useState(false);
+  const [periodStartDate, setPeriodStartDate] = useState<string | undefined>();
 
   const fetchData = useCallback(async () => {
     if (!token) return;
@@ -34,7 +36,7 @@ export function CycleDashboard() {
       const [currData, statsData, cyclesData] = await Promise.all([
         cycleApi.getCurrentCycle(token),
         cycleApi.getStatistics(token),
-        cycleApi.listCycles(token, 5),
+        cycleApi.listCycles(token, 7),
       ]);
       setCurrent(currData);
       setStats(statsData);
@@ -74,6 +76,7 @@ export function CycleDashboard() {
         <PeriodLogForm 
           onSubmit={handleLogPeriod}
           onCancel={() => setIsLogging(false)}
+          initialDate={periodStartDate}
         />
       </div>
     );
@@ -89,7 +92,7 @@ export function CycleDashboard() {
       <CurrentCycleCard 
         cycleDay={current.current_cycle_day}
         latestStart={current.latest_period_start}
-        onLogPeriod={() => setIsLogging(true)}
+        onLogPeriod={() => { setPeriodStartDate(undefined); setIsLogging(true); }}
       />
 
       {/* 2. Estimates */}
@@ -122,13 +125,14 @@ export function CycleDashboard() {
 
       {/* 3. Insufficient Data Notice */}
       {(current.data_quality === "INSUFFICIENT" || current.data_quality === "LIMITED") && (
-        <EmptyState variant={current.data_quality as "INSUFFICIENT" | "LIMITED"} onLogPeriod={() => {}} />
+        <EmptyState variant={current.data_quality as "INSUFFICIENT" | "LIMITED"} onLogPeriod={() => { setPeriodStartDate(undefined); setIsLogging(true); }} />
       )}
 
       {/* 4. Calendar Placeholder */}
-      <CycleCalendar />
+      <CycleCalendar onSaved={fetchData} onLogPeriod={(date) => { setPeriodStartDate(date); setIsLogging(true); }} />
 
       {/* 5. Statistics */}
+      <CycleTrendChart cycles={cycles} />
       {stats && <CycleStatistics stats={stats} />}
 
       {/* 6. History */}
