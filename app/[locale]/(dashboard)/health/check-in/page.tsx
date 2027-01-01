@@ -7,6 +7,12 @@ import { useLocale } from "next-intl";
 import { DailyCheckIn, type InitialCheckInData } from "@/components/health/check-in/DailyCheckIn";
 import { wellnessApi } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import {
+  HealthProfileRequiredCard,
+  isHealthProfileRequiredError,
+} from "@/components/health/HealthProfileRequiredCard";
 
 export default function CheckInPage() {
   const router = useRouter();
@@ -17,39 +23,42 @@ export default function CheckInPage() {
 
   const token = useAuthStore(s => s.token);
   const day = localDate();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
     setLoading(true);
     setInitialData(null);
-    setError("");
+    setError(null);
     if (!token) {
-      setError("Sign in to load your check-in.");
+      setError(new Error("Sign in to load your check-in."));
       setLoading(false);
       return;
     }
     void wellnessApi.getTodayCheckIn(token, day)
       .then(data => { if (active) setInitialData(data); })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load check-in."); })
+      .catch(err => { if (active) setError(err); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [token, day, retry]);
 
-  if (error) return (
-    <div className="flex flex-1 flex-col gap-3 rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] p-6 shadow-sm">
-      <p role="alert" className="text-sm text-[#36212B]">{error}</p>
-      {token && (
-        <button
-          type="button"
-          onClick={() => setRetry(value => value + 1)}
-          className="w-fit rounded-full bg-[#3F1F36] px-4 py-2 text-sm font-medium text-[#FFFAF3] hover:bg-[#76283E]"
-        >
-          Retry
-        </button>
-      )}
-    </div>
-  );
+  if (isHealthProfileRequiredError(error)) {
+    return <HealthProfileRequiredCard section="daily check-ins" />;
+  }
+
+  if (error) {
+    const message = error instanceof Error ? error.message : "Unable to load check-in.";
+    return (
+      <Card padding="md" className="flex flex-col items-start gap-4">
+        <p role="alert" className="text-sm text-ink">{message}</p>
+        {token && (
+          <Button type="button" variant="secondary" size="sm" onClick={() => setRetry(value => value + 1)}>
+            Retry
+          </Button>
+        )}
+      </Card>
+    );
+  }
 
   if (loading) {
     return (

@@ -105,7 +105,7 @@ export function HealthHubNav() {
         <div>
           <Link
             href={getLocalizedHref(locale, "/health")}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#E8DED3] bg-[#FFFDF9] px-4 py-2 text-sm font-medium text-[#36212B] shadow-sm transition-colors hover:border-[#76283E]/40 hover:bg-[#F6E9E8] hover:text-[#76283E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76283E]/50 focus-visible:ring-offset-2"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-berry/20 bg-white px-4 py-2 text-sm font-semibold text-berry shadow-2xs transition-all duration-200 hover:bg-blush/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-berry/40 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t("backToHub")}</span>
@@ -115,7 +115,7 @@ export function HealthHubNav() {
 
       <nav
         aria-label={t("sectionsLabel")}
-        className="w-full overflow-hidden rounded-2xl border border-[#E8DED3] bg-[#FFFDF9]/95 p-2 shadow-sm backdrop-blur-sm"
+        className="w-full overflow-hidden rounded-3xl border border-peach/60 bg-paper p-2 shadow-soft"
       >
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {HEALTH_HUB_SECTIONS.map((section, index) => {
@@ -144,11 +144,11 @@ export function HealthHubNav() {
                   href={getLocalizedHref(locale, section.href)}
                   aria-current={isActive ? "page" : undefined}
                   className={[
-                    "flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-xs font-semibold leading-tight transition-all lg:flex-row lg:gap-1.5 lg:px-3 lg:text-sm",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76283E]/50 focus-visible:ring-offset-1",
+                    "flex h-full min-h-[44px] w-full flex-col items-center justify-center gap-1 rounded-full px-3 py-2 text-center text-xs font-semibold leading-tight transition-all duration-200 lg:flex-row lg:gap-1.5 lg:text-sm",
+                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-berry/40 focus-visible:ring-offset-2",
                     isActive
-                      ? "bg-[#3F1F36] text-[#FFFAF3] shadow-sm"
-                      : "border border-[#E8DED3] bg-[#FCFAF5] text-[#36212B]/85 hover:border-[#76283E]/35 hover:bg-[#F6E9E8] hover:text-[#76283E]",
+                      ? "bg-berry text-white shadow-sm"
+                      : "border border-peach/60 bg-white text-ink/80 hover:bg-blush/60 hover:text-berry",
                   ].join(" ")}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

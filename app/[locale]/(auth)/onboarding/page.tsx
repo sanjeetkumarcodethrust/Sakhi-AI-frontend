@@ -189,8 +189,8 @@ function OnboardingContent() {
       </div>
 
       {/* Header with Step Counter & Progress Bar */}
-      <header className="mx-auto w-full max-w-xl space-y-3">
-        <div className="flex items-center justify-between">
+      <header className="mx-auto w-full max-w-3xl space-y-3 lg:max-w-4xl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {step > 1 && step !== 99 && !loading && (
               <button
@@ -207,12 +207,23 @@ function OnboardingContent() {
             </span>
           </div>
 
-          <Link
-            href={`${prefix}/login?redirect=${encodeURIComponent(redirectTarget || prefix + plan.destination)}`}
-            className="text-xs font-semibold text-ink/65 hover:text-berry underline underline-offset-2 transition-colors"
-          >
-            Already have an account? Log In
-          </Link>
+          <div className="flex items-center gap-4">
+            {(redirectTarget?.startsWith("/health") || isAuthenticated) && (
+              <Link
+                href={`${prefix}/health`}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-berry hover:underline underline-offset-2 transition-colors"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Back to Health Hub</span>
+              </Link>
+            )}
+            <Link
+              href={`${prefix}/login?redirect=${encodeURIComponent(redirectTarget || prefix + plan.destination)}`}
+              className="text-xs font-semibold text-ink/65 hover:text-berry underline underline-offset-2 transition-colors"
+            >
+              Already have an account? Log In
+            </Link>
+          </div>
         </div>
 
         {/* Multi-segment progress bar */}
@@ -229,7 +240,7 @@ function OnboardingContent() {
       </header>
 
       {/* Main Questionnaire Card Container */}
-      <div className="mx-auto my-auto w-full max-w-xl py-6">
+      <div className="mx-auto my-auto w-full max-w-3xl py-6 lg:max-w-4xl">
         <div ref={questionnaire} tabIndex={-1} className="signature-questionnaire">
           {/* STEP 1: Primary Goal */}
           {step === 1 && (
@@ -519,7 +530,7 @@ function OnboardingContent() {
       </div>
 
       {/* Footer Disclaimer */}
-      <footer className="mx-auto w-full max-w-xl text-center pt-4 text-[11px] text-ink/45">
+      <footer className="mx-auto w-full max-w-3xl text-center pt-4 text-[11px] text-ink/45 lg:max-w-4xl">
         Your answers help you choose what to track. They cannot establish a diagnosis.
       </footer>
     </div>

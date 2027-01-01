@@ -9,6 +9,10 @@ import { cycleApi, type MenstrualCycleResponse, type PeriodLogResponse } from "@
 import { useAuthStore } from "@/lib/auth-store";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import {
+  HealthProfileRequiredCard,
+  isHealthProfileRequiredError,
+} from "@/components/health/HealthProfileRequiredCard";
 
 export default function CycleHistoryPage() {
   const t = useTranslations("CycleTracker.history");
@@ -25,7 +29,7 @@ export default function CycleHistoryPage() {
   const [cycles, setCycles] = useState<MenstrualCycleResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
@@ -33,12 +37,12 @@ export default function CycleHistoryPage() {
     setPeriods([]);
     setEditing(null);
     setMutationError("");
-    setError("");
+    setError(null);
     setIsLoading(!!token);
     if (!token) return;
     void Promise.all([cycleApi.listCycles(token, 50), cycleApi.listPeriods(token)])
       .then(([cycles, logs]) => { if (active) { setCycles(cycles); setPeriods(logs); } })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load cycle history."); })
+      .catch(err => { if (active) setError(err); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [token, retry]);
@@ -84,7 +88,18 @@ export default function CycleHistoryPage() {
         </Link>
       </div>
 
-      {error && <div role="alert"><p>{error}</p><button className="text-berry underline" onClick={() => setRetry(value => value + 1)}>Retry</button></div>}
+      {isHealthProfileRequiredError(error) ? (
+        <HealthProfileRequiredCard section="your cycle history" />
+      ) : error ? (
+        <Card padding="md" className="flex flex-col items-start gap-4">
+          <p role="alert" className="text-sm text-ink">
+            {error instanceof Error ? error.message : "Unable to load cycle history."}
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setRetry(value => value + 1)}>
+            Retry
+          </Button>
+        </Card>
+      ) : null}
       {!error && <section className="mb-8 space-y-3" aria-label="Period logs">
         <h2 className="font-semibold">Period logs</h2>
         {mutationError && <p role="alert">{mutationError}</p>}

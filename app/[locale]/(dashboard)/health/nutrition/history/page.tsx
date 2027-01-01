@@ -7,6 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/auth-store";
 import { nutritionApi, type NutritionHistoryResponse } from "@/lib/api";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import {
+  HealthProfileRequiredCard,
+  isHealthProfileRequiredError,
+} from "@/components/health/HealthProfileRequiredCard";
 
 export default function NutritionHistoryPage() {
   const t = useTranslations("Nutrition");
@@ -21,15 +27,19 @@ export default function NutritionHistoryPage() {
 
   const [history, setHistory] = useState<NutritionHistoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
   const [startDate, setStartDate] = useState(sevenDaysAgo);
   const [endDate, setEndDate] = useState(today);
 
   const fetchHistory = useCallback(async () => {
     if (!token) return;
     setLoading(true);
+    setError(null);
     try {
       const data = await nutritionApi.getHistory(token, startDate, endDate);
       setHistory(data);
+    } catch (err) {
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -96,6 +106,17 @@ export default function NutritionHistoryPage() {
             <div key={i} className="h-20 bg-peach/10 rounded-2xl" />
           ))}
         </div>
+      ) : isHealthProfileRequiredError(error) ? (
+        <HealthProfileRequiredCard section="your nutrition history" />
+      ) : error ? (
+        <Card padding="md" className="flex flex-col items-start gap-4">
+          <p role="alert" className="text-sm text-ink">
+            {error instanceof Error ? error.message : "Unable to load nutrition history."}
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={fetchHistory}>
+            Retry
+          </Button>
+        </Card>
       ) : !history || history.entries.length === 0 ? (
         <div className="text-center py-12">
           <span className="text-4xl block mb-3">📅</span>

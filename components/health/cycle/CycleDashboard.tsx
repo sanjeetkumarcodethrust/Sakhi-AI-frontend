@@ -14,6 +14,12 @@ import { CycleHistory } from "./CycleHistory";
 import { EmptyState } from "./EmptyState";
 import { PeriodLogForm } from "./PeriodLogForm";
 import { CycleCalendar } from "./CycleCalendar";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import {
+  HealthProfileRequiredCard,
+  isHealthProfileRequiredError,
+} from "@/components/health/HealthProfileRequiredCard";
 
 export function CycleDashboard() {
   const t = useTranslations("CycleTracker");
@@ -27,9 +33,11 @@ export function CycleDashboard() {
   
   const [isLoading, setIsLoading] = useState(true);
   const [isLogging, setIsLogging] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   const fetchData = useCallback(async () => {
     if (!token) return;
+    setError(null);
     try {
       const [currData, statsData, cyclesData] = await Promise.all([
         cycleApi.getCurrentCycle(token),
@@ -40,7 +48,7 @@ export function CycleDashboard() {
       setStats(statsData);
       setCycles(cyclesData);
     } catch (err) {
-      console.error("Failed to load cycle data", err);
+      setError(err);
     } finally {
       setIsLoading(false);
     }
@@ -65,6 +73,23 @@ export function CycleDashboard() {
 
   if (isLoading) {
     return <div className="py-12 text-center text-ink/50">{t("loading")}</div>;
+  }
+
+  if (isHealthProfileRequiredError(error)) {
+    return <HealthProfileRequiredCard section="your cycle and periods" />;
+  }
+
+  if (error) {
+    return (
+      <Card padding="md" className="flex flex-col items-start gap-4">
+        <p role="alert" className="text-sm text-ink">
+          {error instanceof Error ? error.message : "Unable to load cycle data."}
+        </p>
+        <Button type="button" variant="secondary" size="sm" onClick={() => void fetchData()}>
+          Retry
+        </Button>
+      </Card>
+    );
   }
 
   if (isLogging) {

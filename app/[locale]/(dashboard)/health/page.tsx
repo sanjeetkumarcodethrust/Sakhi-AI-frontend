@@ -46,7 +46,11 @@ export default function HealthPage({ params }: Props) {
       const data = await wellnessApi.getDashboard(token);
       if (!isCurrent()) return;
       setDashboardData(data);
-      setLoadState(data.profile.is_complete ? "has-profile" : "no-profile");
+      const isComplete = Boolean(data.profile.is_complete);
+      setLoadState(isComplete ? "has-profile" : "no-profile");
+      if (isComplete && !useAuthStore.getState().user?.onboardingComplete) {
+        useAuthStore.getState().updateUser({ onboardingComplete: true });
+      }
     } catch {
       if (isCurrent()) setLoadState("error");
     }

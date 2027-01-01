@@ -18,6 +18,12 @@ import { FoodDetailModal } from "@/components/health/nutrition/FoodDetailModal";
 import { MealSection } from "@/components/health/nutrition/MealSection";
 import { DailyNutritionSummary } from "@/components/health/nutrition/DailyNutritionSummary";
 import { FoodVisionUpload } from "@/components/health/nutrition/FoodVisionUpload";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import {
+  HealthProfileRequiredCard,
+  isHealthProfileRequiredError,
+} from "@/components/health/HealthProfileRequiredCard";
 
 type Meal = NutritionLogItemCreate["meal_type"];
 
@@ -36,7 +42,7 @@ export default function NutritionPage() {
   const today = localDate();
   const [summary, setSummary] = useState<DailyNutritionResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [modal, setModal] = useState<ModalState>({ type: "none" });
   const [operationError, setOperationError] = useState("");
   const [defaultMeal, setDefaultMeal] = useState<Meal>();
@@ -54,11 +60,7 @@ export default function NutritionPage() {
       const data = await nutritionApi.getTodaySummary(token, today);
       setSummary(data);
     } catch (e: unknown) {
-      if (e instanceof Error) {
-        setError(e.message);
-      } else {
-        setError("Failed to load nutrition data");
-      }
+      setError(e);
     } finally {
       setLoading(false);
     }
@@ -141,18 +143,20 @@ export default function NutritionPage() {
     );
   }
 
+  if (isHealthProfileRequiredError(error)) {
+    return <HealthProfileRequiredCard section="your nutrition and meals" />;
+  }
+
   if (error) {
+    const message = error instanceof Error ? error.message : "Failed to load nutrition data";
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] py-12 text-center shadow-sm">
-        <span className="text-4xl">⚠️</span>
-        <p className="text-ink/70">{error}</p>
-        <button
-          onClick={fetchSummary}
-          className="rounded-full bg-[#3F1F36] px-5 py-2 text-sm font-medium text-[#FFFAF3] hover:bg-[#76283E]"
-        >
+      <Card padding="lg" className="flex flex-col items-center justify-center gap-4 text-center py-12">
+        <span className="text-4xl" aria-hidden="true">⚠️</span>
+        <p role="alert" className="text-sm text-ink/75">{message}</p>
+        <Button type="button" variant="secondary" size="sm" onClick={fetchSummary}>
           {t("actions.retry")}
-        </button>
-      </div>
+        </Button>
+      </Card>
     );
   }
 
