@@ -1,0 +1,39 @@
+.series{margin:24px auto;max-width:100%;min-width:0;background:#42263d;color:#fff6ed;border-radius:28px;padding:clamp(16px,3vw,32px);background-image:radial-gradient(ellipse at top right,#84465d,transparent 62%)}
+.series header,.meter,.grid span{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.series header>div{min-width:0}
+.series header small{color:#ffdbbf;letter-spacing:.12em;font-size:11px;font-weight:650}
+.series header h2,.series dialog h2{color:inherit;font:500 clamp(25px,3vw,38px)/1.2 var(--font-display);margin:6px 0;text-wrap:balance}
+.series button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-weight:600;font-size:14px}
+.series button:disabled{opacity:.55}
+.series button:hover{filter:brightness(.94);text-decoration:underline}
+.series .toggle{border:1px solid #ffffff70;border-radius:32px;padding:6px 15px;flex:none}
+.meter{flex-wrap:wrap;font-size:13px;margin:8px 0 16px}
+.meter progress{height:7px;flex:1;min-width:44px;width:20%;accent-color:#efb292;border-radius:16px;overflow:hidden}
+.meter progress::-webkit-progress-bar{background:#ffffff38}
+.meter progress::-webkit-progress-value{background:#f8c5a1}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.grid button{display:grid;grid-template-rows:auto 1fr auto;justify-content:stretch;align-items:end;background:#f9e5d9;color:#542840;text-align:left;min-height:150px;padding:16px;border-radius:18px;gap:12px}
+.grid button:nth-child(4n+2){background:#dbeae0;color:#204b45}
+.grid button:nth-child(4n+3){background:#ebe2f5;color:#49315a}
+.grid button:nth-child(4n){background:#faedc8;color:#613c26}
+.grid strong{font-size:16px;line-height:1.32;overflow-wrap:anywhere}
+.grid span svg:first-child{margin-right:auto}
+.grid small{font-size:11px;letter-spacing:.04em}
+.series>p,.series dialog>p{font-size:13px;margin:12px 0}
+.series dialog{margin:auto;max-height:90dvh;width:min(94vw,580px);overflow:auto;overscroll-behavior:contain;border:0;padding:clamp(18px,4vw,34px);border-radius:26px;background:#fffaf4;color:#42263d}
+.series dialog::backdrop{background:#231225a8;backdrop-filter:blur(5px)}
+.series dialog header{gap:6px;margin-bottom:18px}
+.series dialog header small{color:inherit;margin-right:auto;letter-spacing:0}
+.series dialog header button{min-width:40px}
+.series dialog .toggle{border-color:#dbcac6}
+.series fieldset{min-width:0;margin:20px 0}
+.series legend{font-size:18px;line-height:1.5;margin-bottom:12px}
+.series fieldset button{width:100%;border-radius:18px;text-align:left;justify-content:flex-start;background:white;border:1px solid #dacbc8;margin:8px 0;padding:14px;gap:12px;font-size:16px}
+.series fieldset button[aria-pressed=true],.series .finish{background:#54243d;color:white}
+.series b{font-size:12px;border:1px solid currentColor;border-radius:50%;padding:5px 10px}
+.series article{border-radius:18px;background:#fbebd1;padding:18px;font-size:16px;line-height:1.6;margin-bottom:15px}
+.series article[data-correct=true]{background:#e2efe5;color:#20453b}
+.series article p{margin-top:10px}
+.series dialog a{text-decoration:underline;text-underline-offset:4px;font-weight:600;font-size:14px}
+.series .finish{width:100%;border-radius:22px;padding:12px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button{padding:12px}.grid strong{font-size:15px}.series header{gap:6px}.series .toggle{padding:5px 10px}.meter{gap:7px}}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Practice } from "@/components/learning/Practice";
 import Link from "next/link";
 import { useEffect, useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
@@ -165,6 +166,7 @@ function LearnPageContent() {
         {/* Grounded Health Sanctuary Hero Banner */}
         <LearnHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
         
+        {!typeFilter && <Practice language={language} search={searchQuery} />}
         {!isSearchingOrFiltering && (
           <>
             {/* Continue Your Journey & Weekly Rhythm (Dual-card Stitch row) */}

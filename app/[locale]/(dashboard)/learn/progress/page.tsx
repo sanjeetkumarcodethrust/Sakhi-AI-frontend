@@ -1,5 +1,6 @@
 "use client";
 
+import { Practice } from "@/components/learning/Practice";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { learnApi, type LearningContent } from "@/lib/api";
@@ -70,7 +71,7 @@ export default function ProgressCenterPage() {
     );
   }
 
-  if (!stats) return null;
+  if (!stats) return <Practice />;
 
   return (
     <div className="signature-detail mx-auto max-w-5xl px-4 py-8 md:px-8">
@@ -273,6 +274,7 @@ export default function ProgressCenterPage() {
 
         {/* SAVED LEARNING */}
         <section id="saved" className="scroll-mt-24">
+          <Practice savedFirst />
           <div className="mb-4 flex items-center gap-2">
             <Bookmark className="text-berry" size={20} />
             <h2 className="text-lg font-bold text-ink">Saved Learning</h2>
@@ -292,7 +294,7 @@ export default function ProgressCenterPage() {
             </div>
           ) : (
             <Card padding="md" className="text-center text-ink/60 bg-slate-50">
-              No saved learning yet. Save videos, articles, and posts you want to come back to later.
+              No saved articles or videos yet. Save videos, articles, and posts you want to come back to later.
             </Card>
           )}
         </section>
