@@ -1,8 +1,9 @@
 "use client";
 import { localDate } from "@/lib/local-date";
 
-import React, { useState, Suspense } from "react";
+import React, { useEffect, useRef, useState, Suspense } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Sparkles,
@@ -16,10 +17,6 @@ import {
   ShieldCheck,
   Shield,
   AlertCircle,
-  Calendar,
-  Heart,
-  Baby,
-  Zap,
   Check,
 } from "lucide-react";
 import { useAuthStore, type SupportedLanguage, type AgeGroup } from "@/lib/auth-store";
@@ -30,6 +27,8 @@ import {
 } from "@/lib/api";
 import { ageOn } from "@/lib/local-date";
 import { normalizeUser, safeRedirect } from "@/lib/api-config";
+import { QuestionScreen } from "@/components/onboarding/QuestionScreen";
+import { tracks, trackKeys, questionsFor, type Track, type Answers } from "@/components/onboarding/tracks";
 
 // Preset Language List
 const LANGUAGES: { value: SupportedLanguage; label: string; native: string }[] = [
@@ -45,73 +44,12 @@ const LANGUAGES: { value: SupportedLanguage; label: string; native: string }[] =
   { value: "or", label: "Odia", native: "ଓଡ଼ିଆ" },
 ];
 
-const TOTAL_STEPS = 11;
-
-// Reusable Sakhi Stepper
-function FloStepper({
-  value,
-  min,
-  max,
-  unit,
-  label,
-  onChange,
-}: {
-  value: number;
-  min: number;
-  max: number;
-  unit: string;
-  label: string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-peach/70 bg-white/90 p-5 shadow-2xs">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-ink/70">
-          {label}
-        </span>
-        <span className="text-xs font-bold text-berry">
-          {value} {unit}
-        </span>
-      </div>
-
-      <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => onChange(Math.max(min, value - 1))}
-          disabled={value <= min}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-peach bg-cream/50 text-xl font-bold text-ink hover:bg-cream disabled:opacity-30 active:scale-95 transition-all shadow-2xs"
-          aria-label={`Decrease ${label}`}
-        >
-          –
-        </button>
-
-        <div className="flex flex-col items-center">
-          <span className="font-display text-4xl font-extrabold text-ink tracking-tight">
-            {value}
-          </span>
-          <span className="text-[11px] font-medium text-ink/50 uppercase tracking-widest mt-0.5">
-            {unit}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onChange(Math.min(max, value + 1))}
-          disabled={value >= max}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-peach bg-cream/50 text-xl font-bold text-ink hover:bg-cream disabled:opacity-30 active:scale-95 transition-all shadow-2xs"
-          aria-label={`Increase ${label}`}
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function OnboardingContent() {
   const router = useRouter();
+  const locale = useLocale();
+  const prefix = locale === "en" ? "" : `/${locale}`;
   const searchParams = useSearchParams();
-  const redirectTarget = safeRedirect(searchParams?.get("redirect")) || "/health/tracker";
+  const redirectTarget = safeRedirect(searchParams?.get("redirect"));
 
   const { user, token, login, completeOnboarding, isAuthenticated } = useAuthStore();
   const openAnonymousModal = useAnonymousModalStore((s) => s.openModal);
@@ -120,89 +58,56 @@ function OnboardingContent() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Step 1: Goal
-  const [goal, setGoal] = useState("cycle");
-
+  const [goal, setGoal] = useState<Track>("cycle");
+  const [referral, setReferral] = useState("");
+  const [drafts, setDrafts] = useState<Partial<Record<Track, Answers>>>({});
+  const [report, setReport] = useState("");
+  const [analyze, setAnalyze] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [birthDate, setBirthDate] = useState("");
+  const answers = drafts[goal] ?? {};
+  const questions = questionsFor(goal, answers, (ageOn(birthDate) ?? 0) >= 18);
+  const flow = [1, 2, ...questions.map((_, index) => index + 20), 11];
+  const activeIndex = flow.indexOf(step);
+  const question = questions[step - 20];
+  const plan = tracks[goal];
+  const planHref = prefix + plan.destination;
+  const selectedAnswers = Object.fromEntries(questions.map(q => {
+    const value = answers[q.id];
+    return [q.id, q.choices && value ? value.split(" · ").filter(item => q.choices?.includes(item)).join(" · ") : value];
+  }).filter(([, value]) => value));
+  function changeAnswer(value: string) {
+    setDrafts(current => ({ ...current, [goal]: { ...current[goal], [question.id]: value } }));
+  }
+  const questionnaire = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
 
-  // Step 3: Regularity
-  const [regularity, setRegularity] = useState("regular");
-
-  // Step 4: Cycle Length & Period Duration
-  const [cycleLength, setCycleLength] = useState(28);
-  const [periodDuration, setPeriodDuration] = useState(5);
-
-  // Step 5: Last Period Date
-  const defaultLastPeriod = localDate(new Date(Date.now() - 14 * 86400000));
-  const [lastPeriodDate, setLastPeriodDate] = useState(defaultLastPeriod);
-
-  // Step 6: Flow & Cramp Severity
-  const [flowLevel, setFlowLevel] = useState("MEDIUM");
-  const [crampSeverity, setCrampSeverity] = useState("moderate");
-
-  // Step 7: Physical PMS Symptoms
-  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
-
-  // Step 8: Mood & Emotional Well-being
-  const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
-
-  // Step 9: Sleep & Daily Stress
-  const [sleepDuration, setSleepDuration] = useState("6-8");
-  const [stressLevel, setStressLevel] = useState("moderate");
-
-  // Step 10: Health Conditions
-  const [selectedConditions, setSelectedConditions] = useState<string[]>(["NONE"]);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    questionnaire.current?.focus();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
 
   // Step 11: Account Credentials
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [language, setLanguage] = useState<SupportedLanguage>(user?.language ?? "en");
+  const [language, setLanguage] = useState<SupportedLanguage>(user?.language ?? (locale as SupportedLanguage));
 
   // Age calculations
   const calculatedAge = ageOn(birthDate);
   const eligible = calculatedAge !== null && calculatedAge >= 14 && calculatedAge <= 120;
   const computedAgeGroup: AgeGroup = calculatedAge !== null && calculatedAge < 18 ? "14-18" : "18+";
 
-  // Helpers for multi-select
-  const toggleSymptom = (id: string) => {
-    if (id === "none") {
-      setSelectedSymptoms(["none"]);
-      return;
-    }
-    const filtered = selectedSymptoms.filter((s) => s !== "none");
-    if (filtered.includes(id)) {
-      setSelectedSymptoms(filtered.filter((s) => s !== id));
-    } else {
-      setSelectedSymptoms([...filtered, id]);
-    }
-  };
-
-  const toggleMood = (id: string) => {
-    if (selectedMoods.includes(id)) {
-      setSelectedMoods(selectedMoods.filter((m) => m !== id));
-    } else {
-      setSelectedMoods([...selectedMoods, id]);
-    }
-  };
-
-  const toggleCondition = (id: string) => {
-    if (id === "NONE") {
-      setSelectedConditions(["NONE"]);
-      return;
-    }
-    const filtered = selectedConditions.filter((c) => c !== "NONE");
-    if (filtered.includes(id)) {
-      const next = filtered.filter((c) => c !== id);
-      setSelectedConditions(next.length === 0 ? ["NONE"] : next);
-    } else {
-      setSelectedConditions([...filtered, id]);
-    }
-  };
-
   async function save(anonymous: boolean) {
     if (loading || !eligible) return;
+    if (!consent) {
+      setErrorMsg("Please confirm that you want to save your setup.");
+      return;
+    }
+    const includePeriod = selectedAnswers.start && selectedAnswers.start <= localDate();
     setLoading(true);
     setErrorMsg("");
     try {
@@ -217,30 +122,51 @@ function OnboardingContent() {
       } else if (!anonymous) {
         await authApi.updateProfile(activeToken, { name: name.trim(), preferred_language: language });
       }
-      const conditionMap: Record<string, { code: string; label: string }> = {
-          PCOS: { code: "PCOS_PCOD", label: "PCOS / PCOD" },
-          ENDOMETRIOSIS: { code: "ENDOMETRIOSIS", label: "Endometriosis" },
-          THYROID: { code: "HYPOTHYROID", label: "Thyroid Condition" },
-          ANEMIA: { code: "ANEMIA", label: "Anemia / Iron Deficiency" },
-        };
-
-      const notes = JSON.stringify({
-        goal, regularity, cycleLength, periodDuration, crampSeverity, sleepDuration, stressLevel,
-        symptoms: selectedSymptoms, moods: selectedMoods,
-      });
+      const conditions = [
+        { condition_code: "PCOS_PCOD", display_name: "PCOS" },
+        { condition_code: "ENDOMETRIOSIS", display_name: "Endometriosis" },
+        { condition_code: "OTHER", display_name: "Fibroids" },
+      ].filter(c => selectedAnswers.conditions?.split(" · ").includes(c.display_name));
+      const activity = ["Mostly sitting", "Light movement", "Moderately active", "Active", "Very active"];
+      const diet = ["Vegetarian", "Non-vegetarian", "Vegan", "Vegetarian with eggs", "Other"];
       await request("/health-profile/onboarding", {
         method: "POST", token: useAuthStore.getState().token ?? activeToken,
         body: {
-          profile: { date_of_birth: birthDate, biological_sex: "FEMALE", activity_level: "MODERATE", diet_type: "OTHER" },
-          period: { start_date: lastPeriodDate, flow: flowLevel, notes },
-          conditions: selectedConditions.filter(key => key in conditionMap).map(key => ({
-            condition_code: conditionMap[key].code, display_name: conditionMap[key].label,
-          })),
+          profile: {
+            date_of_birth: birthDate,
+            biological_sex: "FEMALE",
+            activity_level: ["SEDENTARY", "LIGHT", "MODERATE", "ACTIVE", "VERY_ACTIVE"][activity.indexOf(selectedAnswers.activity)] ?? "MODERATE",
+            diet_type: ["VEGETARIAN", "NON_VEGETARIAN", "VEGAN", "EGGETARIAN", "OTHER"][diet.indexOf(selectedAnswers.dietType)] ?? "OTHER",
+            height_cm: selectedAnswers.height ? Number(selectedAnswers.height) : null,
+            weight_kg: selectedAnswers.weight ? Number(selectedAnswers.weight) : null,
+          },
+          setup: {
+            goal: plan.title,
+            due: selectedAnswers.due || null,
+            answers: { ...selectedAnswers, ...(referral ? { Discovery: referral } : {}) },
+          },
+          ...(includePeriod ? { period: {
+            start_date: selectedAnswers.start,
+            flow: selectedAnswers.flow?.toUpperCase() || "UNKNOWN",
+          } } : {}),
+          conditions,
         },
       });
       completeOnboarding(computedAgeGroup, language, anonymous ? "Anonymous Friend" : name.trim());
       if (anonymous) openAnonymousModal("shield");
-      router.push(redirectTarget);
+      if (analyze) {
+        try {
+          const result = await request<{report: string}>("/journal/setup-report", {
+            method: "POST", token: useAuthStore.getState().token ?? activeToken,
+          });
+          setReport(result.report);
+        } catch {
+          setReport("AI report unavailable. Your answers are saved in your journal.");
+        }
+        setStep(99);
+      } else {
+        router.push(redirectTarget || planHref);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Setup failed. Please retry.");
     } finally {
@@ -254,7 +180,7 @@ function OnboardingContent() {
   }
 
   return (
-    <main className="signature-setup min-h-screen bg-[#FFFDFB] flex flex-col justify-between py-6 px-4 sm:px-6 lg:px-8">
+    <div className="signature-setup track-setup min-h-screen bg-[#FFFDFB] flex flex-col justify-between py-6 px-4 sm:px-6 lg:px-8">
       {/* Background ambient orbs */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-blush/60 blur-3xl" />
@@ -266,10 +192,10 @@ function OnboardingContent() {
       <header className="mx-auto w-full max-w-xl space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {step > 1 && (
+            {step > 1 && step !== 99 && !loading && (
               <button
                 type="button"
-                onClick={() => setStep(step - 1)}
+                onClick={() => setStep(flow[activeIndex - 1])}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-peach/70 bg-white/80 text-ink/70 hover:bg-white hover:text-ink transition-all shadow-2xs"
                 aria-label="Previous question"
               >
@@ -277,12 +203,12 @@ function OnboardingContent() {
               </button>
             )}
             <span className="text-xs font-bold uppercase tracking-wider text-berry">
-              Step {step} of {TOTAL_STEPS}
+              {step === 99 ? "Your report" : `Step ${activeIndex + 1} of ${flow.length}`}
             </span>
           </div>
 
           <Link
-            href={`/login?redirect=${encodeURIComponent(redirectTarget)}`}
+            href={`${prefix}/login?redirect=${encodeURIComponent(redirectTarget || prefix + plan.destination)}`}
             className="text-xs font-semibold text-ink/65 hover:text-berry underline underline-offset-2 transition-colors"
           >
             Already have an account? Log In
@@ -290,12 +216,12 @@ function OnboardingContent() {
         </div>
 
         {/* Multi-segment progress bar */}
-        <div className="flex gap-1 h-1.5 w-full overflow-hidden rounded-full bg-peach/30">
-          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+        <div className="flex gap-1 h-1.5 w-full overflow-hidden rounded-full bg-peach/30" aria-hidden="true">
+          {Array.from({ length: flow.length }).map((_, i) => (
             <div
               key={i}
               className={`flex-1 transition-all duration-300 rounded-full ${
-                i + 1 <= step ? "bg-berry shadow-2xs" : "bg-transparent"
+                step === 99 || i <= activeIndex ? "bg-berry shadow-2xs" : "bg-transparent"
               }`}
             />
           ))}
@@ -304,89 +230,35 @@ function OnboardingContent() {
 
       {/* Main Questionnaire Card Container */}
       <div className="mx-auto my-auto w-full max-w-xl py-6">
-        <div className="rounded-3xl border border-peach/70 bg-white/95 p-6 sm:p-10 shadow-sm backdrop-blur-md">
+        <div ref={questionnaire} tabIndex={-1} className="signature-questionnaire">
           {/* STEP 1: Primary Goal */}
           {step === 1 && (
             <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Personalized Sakhi Experience
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  What brings you to Sakhi AI today?
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  We customize your daily insights and cycle calculations based on your current health focus.
-                </p>
+              <div className="signature-onboarding-cover">
+                <h1>What would you like to focus on?</h1>
+                <p>Choose where to start. You can explore other tools any time.</p>
               </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[
-                  {
-                    id: "cycle",
-                    title: "Track Cycle & Period",
-                    desc: "Accurate prediction of next period, PMS, and fertile window.",
-                    icon: Calendar,
-                    badge: "Most Popular",
-                  },
-                  {
-                    id: "ttc",
-                    title: "Trying to Conceive",
-                    desc: "Pinpoint ovulation peak and highest fertility days.",
-                    icon: Heart,
-                    badge: "High Accuracy",
-                  },
-                  {
-                    id: "pregnancy",
-                    title: "Track Pregnancy",
-                    desc: "Week-by-week baby growth and trimester milestones.",
-                    icon: Baby,
-                    badge: "Guided Tour",
-                  },
-                  {
-                    id: "hormones",
-                    title: "Hormones & Symptoms",
-                    desc: "Understand PMS, mood changes, cramps, and energy dips.",
-                    icon: Zap,
-                    badge: "Full Health",
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const isSelected = goal === item.id;
+              <div className="signature-goal-grid" role="group" aria-label="Health focus">
+                {trackKeys.map((key) => {
+                  const { icon: Icon, title } = tracks[key];
                   return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setGoal(item.id)}
-                      className={`relative flex flex-col items-start rounded-2xl border p-4 text-left transition-all active:scale-[0.99] ${
-                        isSelected
-                          ? "border-berry bg-blush/30 shadow-xs"
-                          : "border-peach/50 bg-cream/20 hover:border-peach hover:bg-white"
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between">
-                        <div
-                          className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                            isSelected ? "bg-berry text-white" : "bg-peach/30 text-berry"
-                          }`}
-                        >
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <span className="rounded-full bg-peach/30 px-2 py-0.5 text-[10px] font-bold text-berry">
-                          {item.badge}
-                        </span>
-                      </div>
-                      <h2 className="mt-3 font-display text-sm font-bold text-ink">
-                        {item.title}
-                      </h2>
-                      <p className="mt-1 text-xs text-ink/65 leading-relaxed">
-                        {item.desc}
-                      </p>
+                    <button key={key} type="button" className="signature-goal-option"
+                      aria-pressed={goal === key} onClick={() => setGoal(key)}>
+                      <span className="signature-goal-icon"><Icon size={22} aria-hidden="true" /></span>
+                      <span className="signature-goal-copy"><strong>{title}</strong></span>
+                      {goal === key && <Check className="shrink-0" size={17} aria-hidden="true" />}
                     </button>
                   );
                 })}
               </div>
 
+              <label className="signature-conception-field">
+                How did you hear about Sakhi? (optional)
+                <select value={referral} onChange={e => setReferral(e.target.value)}>
+                  <option value="">Skip</option>
+                  {["Search", "Friends or family", "Instagram or Facebook", "TikTok", "YouTube", "Podcast or music app", "TV or streaming", "Creator", "Healthcare professional", "Other"].map(option => <option key={option}>{option}</option>)}
+                </select>
+              </label>
               <button
                 type="button"
                 onClick={() => setStep(2)}
@@ -423,7 +295,7 @@ function OnboardingContent() {
               </div>
               <button
                 type="button"
-                disabled={!eligible} onClick={() => setStep(3)}
+                disabled={!eligible} onClick={() => setStep(20)}
                 className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
               >
                 <span>Continue</span>
@@ -432,600 +304,44 @@ function OnboardingContent() {
             </div>
           )}
 
-          {/* STEP 3: Cycle Regularity */}
-          {step === 3 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Cycle Predictability
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Are your menstrual cycles regular?
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  A cycle is considered regular if the gap between period start dates is consistent within 1–3 days.
-                </p>
-              </div>
-
-              <div className="space-y-2.5">
-                {[
-                  {
-                    id: "regular",
-                    label: "Yes, regular within 1–2 days",
-                    desc: "My period arrives reliably around the same date every month.",
-                  },
-                  {
-                    id: "irregular",
-                    label: "No, somewhat irregular",
-                    desc: "It fluctuates by a week or more from month to month.",
-                  },
-                  {
-                    id: "varies",
-                    label: "Unpredictable / Skips months",
-                    desc: "Due to stress, travel, postpartum, PCOS, or birth control.",
-                  },
-                  {
-                    id: "unknown",
-                    label: "I honestly don't know yet",
-                    desc: "I haven't tracked consistently before.",
-                  },
-                ].map((item) => {
-                  const isSelected = regularity === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setRegularity(item.id)}
-                      className={`w-full rounded-2xl border p-4 text-left transition-all flex items-center justify-between ${
-                        isSelected
-                          ? "border-berry bg-blush/30 shadow-2xs"
-                          : "border-peach/50 bg-cream/20 hover:border-peach hover:bg-white"
-                      }`}
-                    >
-                      <div className="space-y-0.5">
-                        <p className="text-sm font-bold text-ink">{item.label}</p>
-                        <p className="text-xs text-ink/65">{item.desc}</p>
-                      </div>
-                      <div
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                          isSelected
-                            ? "border-berry bg-berry text-white"
-                            : "border-peach bg-white"
-                        }`}
-                      >
-                        {isSelected && <Check className="h-3.5 w-3.5" />}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(4)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+          {question && (
+            <QuestionScreen key={question.id} track={goal} question={question} answers={answers}
+              onChange={changeAnswer} next={() => setStep(flow[activeIndex + 1])} />
           )}
 
-          {/* STEP 4: Cycle Length & Period Duration Steppers */}
-          {step === 4 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Cycle Length Calibration
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Typical cycle & period duration
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Adjust these steppers to match your average cycle rhythm. 28 days is the global clinical baseline.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <FloStepper
-                  label="Average Cycle Length (Day 1 to Next Day 1)"
-                  value={cycleLength}
-                  min={20}
-                  max={45}
-                  unit="days"
-                  onChange={setCycleLength}
-                />
-
-                <FloStepper
-                  label="Average Period Bleeding Duration"
-                  value={periodDuration}
-                  min={2}
-                  max={10}
-                  unit="days"
-                  onChange={setPeriodDuration}
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(5)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+          {step === 99 && (
+            <section className="space-y-5">
+              <h1>Your onboarding report</h1>
+              <p className="whitespace-pre-line leading-relaxed">{report}</p>
+              <Link className="signature-onboarding-next" href={redirectTarget || planHref}>Continue to {redirectTarget ? "your next page" : plan.title}</Link>
+              <Link className="block text-center text-berry" href={prefix + "/health/journal"}>Open health journal</Link>
+            </section>
           )}
-
-          {/* STEP 5: Last Menstrual Period Date */}
-          {step === 5 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Baseline Anchor
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  When did your last period start?
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Day 1 is the first day of full red bleeding. This anchors our prediction algorithm.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-peach/70 bg-white p-5 shadow-2xs space-y-3">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink/70">
-                    Select Start Date
-                  </label>
-                  <input
-                    type="date"
-                    max={localDate()}
-                    value={lastPeriodDate}
-                    onChange={(e) => setLastPeriodDate(e.target.value)}
-                    className="w-full rounded-xl border border-peach bg-cream/40 px-4 py-3 text-base font-bold text-ink focus:border-berry focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                {/* Quick Selection Shortcuts */}
-                <div>
-                  <span className="block text-xs font-semibold text-ink/60 uppercase tracking-wider mb-2">
-                    Quick Shortcuts:
-                  </span>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {[
-                      { label: "This week (3d ago)", daysAgo: 3 },
-                      { label: "Last week (7d ago)", daysAgo: 7 },
-                      { label: "2 weeks ago", daysAgo: 14 },
-                      { label: "3 weeks ago", daysAgo: 21 },
-                    ].map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          const d = new Date(Date.now() - item.daysAgo * 86400000)
-                            .toISOString()
-                            .split("T")[0];
-                          setLastPeriodDate(d);
-                        }}
-                        className="rounded-xl border border-peach/50 bg-cream/30 py-2 px-3 text-ink/80 hover:bg-white hover:border-peach transition-all text-left"
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(6)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* STEP 6: Flow & Cramp Severity */}
-          {step === 6 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Period Profile
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Flow intensity & cramp levels
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Helps detect heavy menstrual bleeding (menorrhagia) and dysmenorrhea early.
-                </p>
-              </div>
-
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-ink/70 mb-2">
-                    Typical Blood Flow:
-                  </label>
-                  <div className="grid grid-cols-4 gap-2 text-xs">
-                    {[
-                      { id: "LIGHT", label: "Light", icon: "💧" },
-                      { id: "MEDIUM", label: "Medium", icon: "💧💧" },
-                      { id: "HEAVY", label: "Heavy", icon: "🩸" },
-                      { id: "SPOTTING", label: "Spotting", icon: "✨" },
-                    ].map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setFlowLevel(f.id)}
-                        className={`rounded-2xl border p-3 text-center transition-all ${
-                          flowLevel === f.id
-                            ? "border-berry bg-blush/40 font-bold text-berry shadow-xs"
-                            : "border-peach/50 bg-cream/20 text-ink/80 hover:bg-white"
-                        }`}
-                      >
-                        <span className="text-base block mb-1">{f.icon}</span>
-                        <span>{f.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-ink/70 mb-2">
-                    Menstrual Cramps Severity:
-                  </label>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {[
-                      { id: "none", label: "No Cramps", desc: "Rarely feel pain" },
-                      { id: "mild", label: "Mild Twinges", desc: "Easily manageable" },
-                      { id: "moderate", label: "Moderate Cramps", desc: "Need rest or tea" },
-                      { id: "severe", label: "Severe / Intense", desc: "Impacts daily activities" },
-                    ].map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setCrampSeverity(c.id)}
-                        className={`rounded-2xl border p-3 text-left transition-all ${
-                          crampSeverity === c.id
-                            ? "border-berry bg-blush/40 shadow-xs"
-                            : "border-peach/50 bg-cream/20 hover:bg-white"
-                        }`}
-                      >
-                        <p className="font-bold text-ink">{c.label}</p>
-                        <p className="text-[11px] text-ink/65 mt-0.5">{c.desc}</p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(7)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* STEP 7: Physical PMS Symptoms (Multi-select) */}
-          {step === 7 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Physical Symptoms
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Do you experience physical PMS?
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Select all symptoms that frequently occur 1–7 days before your period.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-                {[
-                  { id: "cramps", label: "Abdominal Cramps", icon: "⚡" },
-                  { id: "bloating", label: "Bloating / Puffiness", icon: "🎈" },
-                  { id: "breast_pain", label: "Breast Tenderness", icon: "🌸" },
-                  { id: "headache", label: "Headache / Migraine", icon: "🤕" },
-                  { id: "fatigue", label: "Fatigue / Low Stamina", icon: "😴" },
-                  { id: "acne", label: "Acne Breakouts", icon: "✨" },
-                  { id: "backache", label: "Lower Back Pain", icon: "🩹" },
-                  { id: "cravings", label: "Sugar & Food Cravings", icon: "🍫" },
-                  { id: "none", label: "None of these", icon: "🌱" },
-                ].map((item) => {
-                  const isSelected = selectedSymptoms.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleSymptom(item.id)}
-                      className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-all text-xs font-medium ${
-                        isSelected
-                          ? "border-berry bg-blush/40 text-berry font-bold shadow-2xs"
-                          : "border-peach/50 bg-cream/20 text-ink/80 hover:bg-white hover:border-peach"
-                      }`}
-                    >
-                      <span className="text-base">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(8)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* STEP 8: Emotional & Mood Shifts */}
-          {step === 8 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Mood & Emotional Health
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Any emotional changes before your period?
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Hormonal drops in serotonin and progesterone can affect mood. Select all that resonate.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-                {[
-                  { id: "calm", label: "Calm & Stable", icon: "🧘" },
-                  { id: "irritable", label: "Irritable / Agitated", icon: "😤" },
-                  { id: "anxious", label: "Anxious / On Edge", icon: "😰" },
-                  { id: "low", label: "Low Mood / Tearful", icon: "🥺" },
-                  { id: "brain_fog", label: "Brain Fog / Poor Focus", icon: "🌫️" },
-                  { id: "mood_swings", label: "Unpredictable Swings", icon: "🎢" },
-                  { id: "energetic", label: "Productivity Bursts", icon: "⚡" },
-                ].map((item) => {
-                  const isSelected = selectedMoods.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleMood(item.id)}
-                      className={`flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-all text-xs font-medium ${
-                        isSelected
-                          ? "border-berry bg-blush/40 text-berry font-bold shadow-2xs"
-                          : "border-peach/50 bg-cream/20 text-ink/80 hover:bg-white hover:border-peach"
-                      }`}
-                    >
-                      <span className="text-base">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(9)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* STEP 9: Sleep & Daily Stress */}
-          {step === 9 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Lifestyle & Recovery
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Sleep duration & stress levels
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Cortisol directly impacts ovulation timing and luteal phase stability.
-                </p>
-              </div>
-
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-ink/70 mb-2">
-                    Average Nightly Sleep:
-                  </label>
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    {[
-                      { id: "<6", label: "Under 6 hrs", icon: "🌙" },
-                      { id: "6-8", label: "6 to 8 hrs", icon: "✨" },
-                      { id: "8+", label: "8+ hrs", icon: "🛌" },
-                    ].map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setSleepDuration(s.id)}
-                        className={`rounded-2xl border p-3 text-center transition-all ${
-                          sleepDuration === s.id
-                            ? "border-berry bg-blush/40 font-bold text-berry shadow-xs"
-                            : "border-peach/50 bg-cream/20 text-ink/80 hover:bg-white"
-                        }`}
-                      >
-                        <span className="text-base block mb-1">{s.icon}</span>
-                        <span>{s.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-ink/70 mb-2">
-                    Everyday Stress Level:
-                  </label>
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    {[
-                      { id: "low", label: "Low", icon: "🌿" },
-                      { id: "moderate", label: "Moderate", icon: "⚖️" },
-                      { id: "high", label: "High / Intense", icon: "🌪️" },
-                    ].map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => setStressLevel(st.id)}
-                        className={`rounded-2xl border p-3 text-center transition-all ${
-                          stressLevel === st.id
-                            ? "border-berry bg-blush/40 font-bold text-berry shadow-xs"
-                            : "border-peach/50 bg-cream/20 text-ink/80 hover:bg-white"
-                        }`}
-                      >
-                        <span className="text-base block mb-1">{st.icon}</span>
-                        <span>{st.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(10)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* STEP 10: Reproductive Health Conditions */}
-          {step === 10 && (
-            <div className="space-y-6">
-              <div className="space-y-2 text-center">
-                <span className="inline-block rounded-full bg-peach/40 px-3 py-1 text-xs font-bold text-berry">
-                  Medical Context
-                </span>
-                <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Any diagnosed health conditions?
-                </h1>
-                <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Helps our AI tailor cycle algorithms for delayed ovulation or hormonal variances.
-                </p>
-              </div>
-
-              <div className="space-y-2.5">
-                {[
-                  {
-                    id: "PCOS",
-                    label: "PCOS or PCOD",
-                    desc: "Polycystic Ovary Syndrome with irregular cycle lengths",
-                  },
-                  {
-                    id: "ENDOMETRIOSIS",
-                    label: "Endometriosis",
-                    desc: "Severe pelvic pain and heavy menstrual flow",
-                  },
-                  {
-                    id: "THYROID",
-                    label: "Thyroid Condition",
-                    desc: "Hypo- or hyper-thyroidism affecting metabolism",
-                  },
-                  {
-                    id: "ANEMIA",
-                    label: "Anemia / Iron Deficiency",
-                    desc: "Fatigue or dizziness linked to blood loss",
-                  },
-                  {
-                    id: "NONE",
-                    label: "None of the above / Healthy baseline",
-                    desc: "No diagnosed reproductive or metabolic conditions",
-                  },
-                ].map((item) => {
-                  const isSelected = selectedConditions.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleCondition(item.id)}
-                      className={`w-full rounded-2xl border p-3.5 text-left transition-all flex items-center justify-between text-xs ${
-                        isSelected
-                          ? "border-berry bg-blush/30 shadow-2xs"
-                          : "border-peach/50 bg-cream/20 hover:border-peach hover:bg-white"
-                      }`}
-                    >
-                      <div>
-                        <p className="font-bold text-ink">{item.label}</p>
-                        <p className="text-[11px] text-ink/65 mt-0.5">{item.desc}</p>
-                      </div>
-                      <div
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                          isSelected
-                            ? "border-berry bg-berry text-white"
-                            : "border-peach bg-white"
-                        }`}
-                      >
-                        {isSelected && <Check className="h-3 w-3" />}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStep(11)}
-                className="w-full rounded-2xl bg-berry py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-berry/90 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Generate Cycle Assessment</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* STEP 11: Real-time Analysis Insights & Account Creation */}
           {step === 11 && (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2 text-center">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Assessment Complete</span>
+                  <span>Review your answers</span>
                 </div>
                 <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Your Personalized Cycle Blueprint
+                  Your Sakhi plan
                 </h1>
                 <p className="text-xs sm:text-sm text-ink/70 max-w-md mx-auto">
-                  Create your free account to lock in your personalized cycle tracker and clinical insights.
+                  Save your setup to get started.
                 </p>
               </div>
 
-              {/* Assessment Preview Box */}
-              <div className="rounded-2xl border border-peach/70 bg-linear-to-br from-cream/60 via-[#FFF9FA] to-blush/30 p-4 space-y-3">
-                <div className="flex items-center justify-between text-xs font-bold text-ink border-b border-peach/30 pb-2">
-                  <span>Calculated Cycle Metrics</span>
-
-                </div>
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="bg-white/90 p-2.5 rounded-xl border border-peach/30">
-                    <p className="text-[10px] text-ink/50 uppercase">Cycle Rhythm</p>
-                    <p className="font-bold text-ink mt-0.5">{cycleLength} Days</p>
-                  </div>
-                  <div className="bg-white/90 p-2.5 rounded-xl border border-peach/30">
-                    <p className="text-[10px] text-ink/50 uppercase">Period Bleed</p>
-                    <p className="font-bold text-ink mt-0.5">{periodDuration} Days</p>
-                  </div>
-                  <div className="bg-white/90 p-2.5 rounded-xl border border-peach/30">
-                    <p className="text-[10px] text-ink/50 uppercase">Next Period</p>
-                    <p className="font-bold text-rose-600 mt-0.5">In 14 Days</p>
-                  </div>
-                </div>
-              </div>
+              <section className="signature-goal-question" aria-label="Your starting tool">
+                <h2 className="font-display text-2xl">{plan.title}</h2>
+                <p>{Object.keys(selectedAnswers).length} of {questions.length} questions answered</p>
+                <details>
+                  <summary className="cursor-pointer text-berry">Review your answers</summary>
+                  {questions.filter(q => selectedAnswers[q.id]).map(q => (
+                    <p key={q.id} className="my-3 text-sm"><strong>{q.title}</strong><br />{selectedAnswers[q.id]}</p>
+                  ))}
+                </details>
+              </section>
 
               {errorMsg && (
                 <div className="rounded-2xl bg-rose-50 p-3.5 border border-rose-200 flex items-center gap-2.5 text-xs text-rose-700">
@@ -1034,6 +350,7 @@ function OnboardingContent() {
                 </div>
               )}
 
+              <p className="text-sm text-ink/70">Find your saved answers in Health Hub → Journal.</p>
               {/* Account Credentials */}
               <div className="space-y-3">
                 <div>
@@ -1117,18 +434,27 @@ function OnboardingContent() {
                 </div>
               </div>
 
+              <label className="signature-answer text-sm">
+                <input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
+                Save my health profile and setup answers in my private journal. I can clear the answers later.
+              </label>
+              <label className="signature-answer text-sm">
+                <input type="checkbox" checked={analyze} onChange={e => setAnalyze(e.target.checked)} />
+                Request an AI report. Share your goal and selected wellbeing, cycle and lifestyle answers with Sakhi’s AI provider for this report only.
+              </label>
               {/* Sakhi Trust & Security Badge */}
               <div className="rounded-2xl bg-cream/60 p-3.5 border border-peach/50 flex items-center gap-3 text-xs text-ink/70">
                 <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" />
                 <span>
-                  Your reproductive health data is private, end-to-end encrypted, and never sold to third parties.
+                  Partner access is optional. Only your pregnancy week can be shared.
                 </span>
               </div>
 
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setStep(10)}
+                  disabled={loading}
+                  onClick={() => setStep(flow[activeIndex - 1])}
                   className="rounded-2xl border border-peach bg-white px-5 py-3 text-sm font-semibold text-ink hover:bg-cream transition-all flex items-center gap-1.5"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -1141,7 +467,7 @@ function OnboardingContent() {
                 >
                   <Sparkles className="h-4 w-4" />
                   <span>
-                    {loading ? "Setting Up Your Cycle Tracker..." : "Complete Setup & Open Tracker 🌸"}
+                    {loading ? "Saving your setup…" : "Complete setup"}
                   </span>
                 </button>
               </div>
@@ -1181,7 +507,7 @@ function OnboardingContent() {
               {/* Already have an account */}
               <div className="text-center pt-2">
                 <Link
-                  href={`/login?redirect=${encodeURIComponent(redirectTarget)}`}
+                  href={`${prefix}/login?redirect=${encodeURIComponent(redirectTarget || prefix + plan.destination)}`}
                   className="text-xs text-ink/60 hover:text-berry underline underline-offset-2"
                 >
                   Already have an account? Log in directly
@@ -1194,9 +520,9 @@ function OnboardingContent() {
 
       {/* Footer Disclaimer */}
       <footer className="mx-auto w-full max-w-xl text-center pt-4 text-[11px] text-ink/45">
-        Sakhi AI delivers predictive cycle insights based on clinical algorithms. Not a substitute for professional medical diagnosis.
+        Your answers help you choose what to track. They cannot establish a diagnosis.
       </footer>
-    </main>
+    </div>
   );
 }
 

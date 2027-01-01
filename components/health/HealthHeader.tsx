@@ -22,6 +22,7 @@ export function HealthHeader() {
 
   const navItems = [
     { href: "/health", label: "Overview", icon: LayoutDashboard, exact: true },
+    { href: "/health/journal", label: "Journal", icon: Heart, exact: false },
     { href: "/health/tracker", label: "Cycle Tracker", icon: Calendar, exact: false },
     { href: "/health/symptoms", label: "Symptoms", icon: Heart, exact: false },
     { href: "/health/activity", label: "Activity", icon: Activity, exact: false },

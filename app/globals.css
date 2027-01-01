@@ -459,3 +459,175 @@ footer.signature-footer a:hover { color: #F1C98E; }
   font-weight: 500;
   line-height: 1.12;
 }
+
+.signature-setup {
+  background: radial-gradient(ellipse at top left, #f3e3df, transparent 55%), var(--sakhi-ivory);
+}
+.signature-questionnaire {
+  border: 1px solid var(--sakhi-line);
+  border-radius: 30px;
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--sakhi-paper);
+  box-shadow: var(--sakhi-shadow);
+}
+.signature-questionnaire:focus:not(:focus-visible) { outline: none; }
+.signature-onboarding-cover {
+  display: grid;
+  align-content: end;
+  gap: 10px;
+  min-height: 205px;
+  padding: clamp(19px, 4vw, 36px);
+  border-radius: 22px;
+  color: #fff8ed;
+  background: linear-gradient(90deg, #30162be8, #30162b70), url('/signature/cover.webp') 64% center / cover, var(--sakhi-wine-deep);
+}
+.signature-onboarding-cover h1 { max-width: 16ch; }
+.signature-onboarding-cover p { max-width: 32ch; font-size: .9rem; }
+.signature-goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.signature-goal-option {
+  --goal-tint: #f3e6e6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 84px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--sakhi-line);
+  border-radius: 16px;
+  background: var(--sakhi-paper);
+  color: var(--sakhi-ink);
+}
+.signature-goal-option[data-tone="sage"] { --goal-tint: #e9eee7; }
+.signature-goal-option[data-tone="lavender"] { --goal-tint: #eee8f5; }
+.signature-goal-option[data-tone="peach"] { --goal-tint: #f8ebe1; }
+.signature-goal-option:hover, .signature-goal-option[aria-pressed="true"] { background: var(--goal-tint); }
+.signature-goal-option[aria-pressed="true"] { border-color: var(--sakhi-wine); }
+.signature-goal-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--goal-tint);
+  color: var(--sakhi-wine);
+}
+.signature-goal-copy { flex: 1; min-width: 0; }
+.signature-goal-copy strong, .signature-goal-copy small { display: block; }
+.signature-goal-copy strong { font-size: .95rem; line-height: 1.2; }
+.signature-goal-copy small { margin-top: 5px; color: #65535d; line-height: 1.3; }
+.signature-goal-question { display: grid; gap: 9px; padding: clamp(16px, 4vw, 28px); border-radius: 18px; background: var(--sakhi-sage-wash); }
+.signature-answer { display: flex; align-items: center; min-height: 49px; gap: 12px; padding: 10px 14px; border: 1px solid var(--sakhi-line); border-radius: 12px; cursor: pointer; }
+.signature-answer:has(input:checked) { border-color: var(--sakhi-wine); background: #f3e6e6; }
+.signature-answer input { accent-color: var(--sakhi-wine); }
+.signature-measurement { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--sakhi-line); border-radius: 10px; font-size: 16px; }
+.signature-onboarding-next { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; padding: 14px; border-radius: 16px; background: var(--sakhi-wine); color: white; font-weight: 650; }
+.signature-onboarding-next:hover { background: var(--sakhi-wine-deep); }
+@media (max-width: 550px) {
+  .signature-goal-grid { grid-template-columns: minmax(0, 1fr); }
+  .signature-goal-option { min-height: 66px; }
+}
+
+.signature-conception-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: clamp(18px, 4vw, 30px);
+  border-radius: 20px;
+  color: var(--sakhi-ink);
+  background: linear-gradient(120deg, #f5e2e5, #fff4e9 80%);
+}
+.signature-conception-header svg { flex: none; margin-top: 5px; color: var(--sakhi-wine); }
+.signature-conception-header p { margin-top: 8px; font-size: .9rem; color: #65535d; }
+.signature-conception-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.signature-conception-field {
+  display: grid;
+  grid-template-rows: auto min-content;
+  align-content: space-between;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid var(--sakhi-line);
+  border-radius: 14px;
+  background: var(--sakhi-paper);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.signature-conception-field select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 9px;
+  border: 1px solid var(--sakhi-line);
+  border-radius: 8px;
+  background: var(--sakhi-ivory);
+  color: var(--sakhi-ink);
+  font-size: 16px;
+  font-weight: 400;
+}
+@media (max-width: 600px) {
+  .signature-conception-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+.signature-journal h2 { font-size: 1.65rem; margin-bottom: 12px; }
+.signature-journal label { display: block; margin-top: 14px; font-weight: 600; font-size: .9rem; }
+.signature-journal :is(input,select,textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--sakhi-line);
+  background: var(--sakhi-ivory);
+  border-radius: 12px;
+  font: 400 16px var(--font-body);
+}
+.signature-journal .signature-panel { min-width: 0; overflow-wrap: anywhere; }
+.signature-journal progress { height: 12px; }
+
+.track-setup { background: linear-gradient(155deg,#fff9ee,#f8e9ef 60%,#f4edf8); }
+.track-setup .signature-questionnaire { background: #fffefa; border: none; }
+.track-setup .signature-goal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.track-setup .signature-goal-option { flex-direction: column; justify-content: center; text-align: center; min-height: 116px; position: relative; }
+.track-setup .signature-goal-option > svg { position: absolute; right: 9px; top: 9px; }
+.track-setup .signature-goal-option:nth-child(even) { --goal-tint:#ebe1f5; }
+.track-setup .signature-goal-option:nth-child(3n) { --goal-tint:#dcece1; }
+.track-screen { display:grid; gap:18px; text-align:center; }
+.track-screen h1 { font-size:clamp(28px,5vw,38px); line-height:1.12; text-wrap:balance; }
+.track-screen p { color:#685563; font-size:14px; }
+.track-art {
+  display:grid; place-items:center; width:100%; height:144px; border-radius:22px;
+  background:linear-gradient(110deg,#45223daa,#502b3733),url(/signature/cover.webp) center 45% / cover;
+  color:white;
+}
+.track-art svg { padding:12px; width:70px; height:70px; border-radius:50%; background:#4b1935ca; }
+.track-options,.track-tiles { display:grid; gap:10px; }
+.track-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.track-options button,.track-tiles button {
+  min-height:56px; padding:15px; border-radius:16px; background:#f6f1ed; color:#36212b;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left;
+}
+.track-tiles button { min-height:86px; }
+.track-options button[aria-pressed=true],.track-tiles button[aria-pressed=true] { background:#963052; color:white; }
+.track-screen input { width:100%; min-width:0; border-radius:16px; padding:18px; background:#f6f1ed; font-size:18px; }
+.track-actions { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.track-actions button:first-child { color:#76283e; padding:12px; }
+.track-actions .signature-onboarding-next { border-radius:40px; max-width:240px; }
+@media(max-width:480px) {
+  .track-art { height:108px; }
+  .track-setup .signature-goal-option { padding:10px 6px; }
+  .track-tiles button { padding:12px; font-size:14px; }
+}
+
+.track-screen[data-question^="today"] .track-art,
+.track-screen[data-question="mental"] .track-art {
+  background: linear-gradient(135deg,#843d79aa,#42285766),url(/signature/orbit.webp) center/cover;
+}
+.track-screen:is([data-question="start"],[data-question="duration"],[data-question="regularity"]) .track-art {
+  background: url(/signature/bloom.webp) center 50% / cover;
+}
+.track-screen:is([data-question="sleepHours"],[data-question="sleepGoals"],[data-question="wearable"]) .track-art {
+  background: linear-gradient(90deg,#15173788,transparent),url(/signature/orbit.webp) center / cover;
+}
+.track-screen[data-track="conception"] .track-art { background-position: 65% 34%; }
+.track-screen[data-question="focus"] .track-art { height: 86px; }
+.track-screen[data-question^="today"] .track-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.track-screen[data-question^="today"] .track-options button { justify-content:center; }
