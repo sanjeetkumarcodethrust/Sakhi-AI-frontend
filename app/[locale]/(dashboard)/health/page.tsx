@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/lib/auth-store";
+import { localDate } from "@/lib/local-date";
 import { wellnessApi, type WellnessDashboardResponse } from "@/lib/api";
 import { HealthOnboarding } from "@/components/health/onboarding";
 import { HealthHistoryAssistant } from "@/components/health/HealthHistoryAssistant";
@@ -56,6 +57,19 @@ export default function HealthPage({ params }: Props) {
     void fetchDashboard();
     return invalidateDashboard;
   }, [userId, fetchDashboard, invalidateDashboard]);
+
+  useEffect(() => {
+    if (!dashboardData?.profile.is_complete) return;
+    const checkDay = () => {
+      if (document.visibilityState === "visible" && dashboardData.date !== localDate()) void fetchDashboard();
+    };
+    const timer = window.setInterval(checkDay, 60000);
+    document.addEventListener("visibilitychange", checkDay);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", checkDay);
+    };
+  }, [dashboardData, fetchDashboard]);
 
   return (
     <div className="signature-health min-h-screen bg-blush/10">

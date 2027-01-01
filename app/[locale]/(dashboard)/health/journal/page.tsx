@@ -5,6 +5,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { request } from "@/lib/api";
 import { localDate } from "@/lib/local-date";
 import { WearableReading } from "@/components/health/WearableReading";
+import { hubPlan, type HubPreferences } from "@/components/health/PersonalHealthTrack";
 import { HealthHeader } from "@/components/health/HealthHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -24,6 +25,7 @@ const categories = {
 type Kind = keyof typeof categories;
 type Entry = { kind: Kind; day: string; value: string; note: string };
 type Journal = {
+  hub?: HubPreferences;
   entries: Entry[];
   adult: boolean;
   due: string | null;
@@ -189,12 +191,17 @@ export default function JournalPage() {
   const [label, ...options] = categories[kind];
   const current = data.entries.find(e => e.kind === kind && e.day === day);
   const monthStart = day.slice(0, 7);
-  const trackerSummary = preferredKinds.slice(0, 4).map(trackerKind => {
-    const entries = data.entries.filter(item => item.kind === trackerKind);
+  const { shortcuts } = hubPlan(data, !data.adult, day || localDate());
+  const quickKinds = [...new Set([...(data.hub?.pinned ?? []), preferredKinds[0], ...shortcuts, ...preferredKinds])]
+    .filter((key): key is Kind => Object.hasOwn(categories, key) && (key !== "intimacy" || data.adult)
+      && (key === "intimacy" || !data.hub?.hidden.includes(key)))
+    .slice(0,4);
+  const trackerSummary = quickKinds.map(trackerKind => {
+    const entries = data.entries.filter(item => item.kind === trackerKind && item.day <= day);
     const recent = entries[0];
     return { kind: trackerKind, count: entries.filter(item => item.day.startsWith(monthStart)).length, recent };
   });
-  const visibleHistory = data.entries.filter(item => kindOptions.includes(item.kind) && (showAllHistory || preferredKinds.includes(item.kind)));
+  const visibleHistory = data.entries.filter(item => kindOptions.includes(item.kind) && (showAllHistory || preferredKinds.includes(item.kind) || quickKinds.includes(item.kind) || item.kind === kind));
   return (
     <div className="signature-journal">
       <HealthHeader />
@@ -205,10 +212,10 @@ export default function JournalPage() {
         <p className="mt-3">{day} · {rating === null ? "Add a rating and check in with your energy" : rating + " / 100"}</p>
         <p className="text-sm mt-2">Your rating and daily energy each count for half. This is a personal reflection.</p>
       </div>
-      <div className="signature-quick-log" aria-label="Quick log categories">
+      {quickKinds.length > 0 && <div className="signature-quick-log" aria-label="Quick log categories">
         <span>Quick log</span>
-        {preferredKinds.slice(0, 4).map(option => <button type="button" key={option} aria-pressed={kind === option} onClick={() => choose(option, day)}>{categories[option][0]}</button>)}
-      </div>
+        {quickKinds.map(option => <button type="button" key={option} aria-pressed={kind === option} onClick={() => choose(option, day)}>{categories[option][0]}</button>)}
+      </div>}
       <section className="signature-tracker-shelf" aria-label="Your recurring trackers">
         {trackerSummary.map(item => <button type="button" key={item.kind} className="signature-tracker-tile" onClick={() => choose(item.kind, day)} aria-pressed={kind === item.kind}>
           <span className="signature-tracker-tile-top"><span>{categories[item.kind][0]}</span><span>{item.count} this month</span></span>

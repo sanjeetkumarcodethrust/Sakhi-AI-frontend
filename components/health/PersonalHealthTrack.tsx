@@ -9,12 +9,15 @@ import styles from "./Today.module.css";
 export type SavedTrackSetup = { goal: string; answers: Record<string, string> };
 export type HubJournal = {
   setup: SavedTrackSetup | null;
-  entries: { day: string; kind: string }[];
+  entries: { day: string; kind: string; value?: string }[];
+  hub?: HubPreferences;
   adult: boolean;
   timeline: { week: number; days: number; due: string } | null;
 };
 
-const actions = {
+export const actions = {
+  steps: ["Log steps", "कदम दर्ज करें", "/health/journal#log-steps", Activity],
+  pulse: ["Log pulse", "नाड़ी दर्ज करें", "/health/journal#log-pulse", Heart],
   cycle: ["Cycle calendar", "माहवारी कैलेंडर", "/health/cycle", CalendarDays],
   history: ["Cycle history", "पिछले चक्र", "/health/cycle/history", NotebookPen],
   check: ["Daily check-in", "आज का चेक-इन", "/health/check-in", ClipboardCheck],
@@ -32,7 +35,10 @@ const actions = {
   learn: ["Learning library", "पढ़ें और जानें", "/learn", BookOpen],
   journal: ["My trackers", "मेरे ट्रैकर", "/health/journal", NotebookPen],
 } as const;
-type Action = keyof typeof actions;
+export type Action = keyof typeof actions;
+export type HubPreferences = { pinned: Action[]; hidden: Action[]; stories: boolean };
+export const defaultPreferences: HubPreferences = { pinned: [], hidden: [], stories: true };
+export const dailyKinds: Action[] = ["sleep","wellbeing","steps","weight","pulse","discharge","pregnancy","contraception"];
 type Theme = [string,string,string,string,Action[]];
 const themes: Record<string,Theme> = {
   "Period & cycle": ["Your cycle", "आपका मासिक चक्र", "#54243d", "#f3a88d", ["cycle","check","history","symptoms"]],
@@ -46,7 +52,7 @@ const themes: Record<string,Theme> = {
 };
 const general: Theme = ["Your day", "आपका दिन", "#45283d", "#ffc5a2", ["check","journal","cycle","meals"]];
 
-export function hubPlan(journal: HubJournal | null, teen: boolean) {
+export function hubPlan(journal: HubJournal | null, teen: boolean, today = localDate(), checked = false) {
   const setup = journal?.setup;
   const goal = setup?.goal ?? "";
   const adult = journal?.adult === true && !teen;
@@ -63,7 +69,22 @@ export function hubPlan(journal: HubJournal | null, teen: boolean) {
       (answers.sleepGoals && answers.sleepGoals !== "Nothing") || answers.pregnancyTopics?.includes("Sleep")) priority.push("sleep");
   if (answers.wearable === "Yes") priority.push("movement");
   const [primary,...rest] = theme[4];
-  return { theme, primary, shortcuts: [...new Set([...priority, ...rest])].filter(a => a !== primary).slice(0,3) };
+  const prefs = journal?.hub ?? defaultPreferences;
+  const start = new Date(today + "T12:00:00");
+  start.setDate(start.getDate() - 6);
+  const since = localDate(start);
+  const recent = (journal?.entries ?? []).filter(e => e.day >= since && e.day <= today);
+  const done = new Set(recent.filter(e => e.day === today).map(e => e.kind));
+  if (checked) done.add("check");
+  // Only resurface sensitive trackers when the user chose them.
+  const habits = dailyKinds.filter(a => ["sleep","steps","wellbeing","pulse","weight"].includes(a))
+    .map(a => ({a, days: recent.filter(e => e.kind === a).length}))
+    .filter(item => item.days >= 2).sort((a,b) => b.days - a.days).map(item => item.a);
+  const eligible = (a: Action) => a !== primary && a !== "intimacy" && !prefs.hidden.includes(a) && Object.hasOwn(actions,a);
+  const automatic = [...new Set([...priority, ...habits, ...rest])].filter(eligible);
+  const shortcuts = [...new Set([...prefs.pinned.filter(a => a !== "intimacy" && Object.hasOwn(actions,a)), ...automatic.filter(a => !done.has(a)),
+    ...automatic, ...(["check","journal","learn","movement","meals","symptoms"] as Action[]).filter(eligible)])].slice(0,3);
+  return { theme, primary, shortcuts, done };
 }
 
 export function PersonalHealthTrack({journal, data, foodCount, failed, retry}: {
@@ -74,7 +95,7 @@ export function PersonalHealthTrack({journal, data, foodCount, failed, retry}: {
   const hi = locale === "hi";
   const t = (en:string, hindi:string) => hi ? hindi : en;
   const prefix = locale === "en" ? "" : "/" + locale;
-  const {theme, primary, shortcuts} = hubPlan(journal, data.profile.mode === "teen");
+  const {theme, primary, shortcuts, done} = hubPlan(journal, data.profile.mode === "teen", data.date, data.today.check_in_completed);
   const [title,hindi,background,accent] = theme;
   const today = data.date || localDate();
   const [selected,select] = useState(today);
@@ -133,7 +154,7 @@ export function PersonalHealthTrack({journal, data, foodCount, failed, retry}: {
       </div>
     </div>
     <div className={styles.tools}>
-      {shortcuts.map(a=>{const Icon=actions[a][3]; return <Link key={a} href={prefix+actions[a][2]}><Icon size={21}/><span>{label(a)}</span><ArrowUpRight size={16}/></Link>})}
+      {shortcuts.map(a=>{const Icon=actions[a][3]; return <Link key={a} href={prefix+actions[a][2]}><Icon size={21}/><span>{label(a)}{done.has(a) && <small className="block mt-1">{t("Saved today","आज सहेजा")}</small>}</span><ArrowUpRight size={16}/></Link>})}
     </div>
     {failed ? <button onClick={retry} className="underline">{t("Retry loading your trackers","ट्रैकर फिर से लोड करें")}</button> : journal && <div className={styles.week}>
       <div><h3>{t("My journal","मेरी डायरी")}</h3><p aria-live="polite">{current.day.toLocaleDateString(locale,{day:"numeric",month:"short"})} · {current.count ? t(current.count+(current.count === 1 ? " entry" : " entries"),current.count+" प्रविष्टियाँ") : t("No entries","कोई प्रविष्टि नहीं")}</p></div>

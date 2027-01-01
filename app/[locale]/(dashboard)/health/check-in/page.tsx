@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { localDate } from "@/lib/local-date";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { DailyCheckIn, type InitialCheckInData } from "@/components/health/check-in/DailyCheckIn";
 import { wellnessApi } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 
 export default function CheckInPage() {
+  const locale = useLocale();
   const router = useRouter();
   const tCommon = useTranslations("HealthProfile.onboarding");
   const [initialData, setInitialData] = useState<InitialCheckInData | null>(null);
@@ -63,7 +64,7 @@ export default function CheckInPage() {
         <DailyCheckIn 
           initialData={initialData}
           date={day}
-          onSuccess={() => router.push("/health")}
+          onSuccess={() => router.push(locale === "en" ? "/health" : "/" + locale + "/health")}
           onCancel={() => router.back()}
         />
       </main>

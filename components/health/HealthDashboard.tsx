@@ -22,6 +22,7 @@ import Link from "next/link";
 import { energyApi, type EnergySummaryResponse } from "@/lib/api";
 import { AnonymousBanner } from "@/components/privacy/AnonymousBanner";
 import { PersonalHealthTrack, type HubJournal } from "./PersonalHealthTrack";
+import { DailyStories } from "./DailyStories";
 import { HealthLearningSpotlight } from "./HealthLearningSpotlight";
 
 const healthLinks = [
@@ -101,6 +102,8 @@ export function HealthDashboard({ data, children }: Props) {
       {journal || failed ? <PersonalHealthTrack journal={journal} data={data}
         foodCount={nutritionTotal ? nutritionCount : null} failed={failed} retry={() => setRetry(n => n+1)} />
         : <div className="animate-pulse rounded-3xl bg-peach/40 h-64" role="status" aria-label="Loading your day" />}
+      {journal && <DailyStories journal={journal} data={data} foods={nutritionTotal ? nutritionCount : null}
+        onSave={hub => setJournal(current => current ? { ...current, hub } : null)} />}
       {nutritionFirst && nutrition}
       {cycleFirst && cycle}
       {today}
