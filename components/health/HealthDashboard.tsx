@@ -4,7 +4,7 @@ import { localDate } from "@/lib/local-date";
 import { useLocale } from "next-intl";
 import { ArrowUpRight, CalendarDays, ClipboardCheck, Settings2, Utensils } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
-import { type WellnessDashboardResponse, nutritionApi, type NutritionFacts } from "@/lib/api";
+import { type WellnessDashboardResponse, nutritionApi, type NutritionFacts, request } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { WellnessDashboardHeader } from "./dashboard/WellnessDashboardHeader";
 import { TodayCheckInCard } from "./dashboard/TodayCheckInCard";
@@ -21,6 +21,8 @@ import { EnergyOverviewCard } from "./energy/EnergyOverviewCard";
 import Link from "next/link";
 import { energyApi, type EnergySummaryResponse } from "@/lib/api";
 import { AnonymousBanner } from "@/components/privacy/AnonymousBanner";
+import { PersonalHealthTrack, type SavedTrackSetup } from "./PersonalHealthTrack";
+import { HealthLearningSpotlight } from "./HealthLearningSpotlight";
 
 const healthLinks = [
   { href: "/health/check-in", label: "Check-in", hindi: "चेक-इन", Icon: ClipboardCheck },
@@ -58,6 +60,29 @@ export function HealthDashboard({ data, children }: Props) {
   }, [token]);
 
   const [energySummary, setEnergySummary] = useState<EnergySummaryResponse | null>(null);
+  const [personalSetup, setPersonalSetup] = useState<SavedTrackSetup | null>(null);
+  const [personalLogCount, setPersonalLogCount] = useState(0);
+  const [recentLogKinds, setRecentLogKinds] = useState<string>();
+  const [pregnancyWeek, setPregnancyWeek] = useState<number>();
+
+  useEffect(() => {
+    if (!token) return;
+    setPersonalSetup(null);
+    setRecentLogKinds(undefined);
+    setPregnancyWeek(undefined);
+    setPersonalLogCount(0);
+    let current = true;
+    request<{ setup: SavedTrackSetup | null; entries: { day: string; kind: string }[]; timeline: { week: number } | null }>("/journal", { token })
+      .then(result => {
+        if (!current || useAuthStore.getState().token !== token) return;
+        setPersonalSetup(result.setup);
+        setPersonalLogCount(result.entries.length);
+        setRecentLogKinds(result.entries.filter(e => e.day === localDate()).map(e => e.kind).sort().join(","));
+        setPregnancyWeek(result.timeline?.week);
+      })
+      .catch(() => { if (current) setPersonalSetup(null); });
+    return () => { current = false; };
+  }, [token]);
 
   const fetchEnergy = useCallback(() => {
     if (!token) return;
@@ -77,6 +102,8 @@ export function HealthDashboard({ data, children }: Props) {
     <div className="signature-health-dashboard flex flex-col gap-6 py-6">
       <AnonymousBanner />
       <WellnessDashboardHeader profile={data.profile} />
+      {personalSetup && <PersonalHealthTrack setup={personalSetup} logCount={personalLogCount} />}
+      <HealthLearningSpotlight goal={personalSetup?.goal} cycleDay={data.cycle.cycle_day} pregnancyWeek={pregnancyWeek} recentLogKinds={recentLogKinds} />
 
       <div className={`signature-health-today ${isCycleTrackingEnabled ? "grid gap-5 lg:grid-cols-2" : ""}`}>
         {isCycleTrackingEnabled && (

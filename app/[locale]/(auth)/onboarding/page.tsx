@@ -29,6 +29,8 @@ import { ageOn } from "@/lib/local-date";
 import { normalizeUser, safeRedirect } from "@/lib/api-config";
 import { QuestionScreen } from "@/components/onboarding/QuestionScreen";
 import { tracks, trackKeys, questionsFor, type Track, type Answers } from "@/components/onboarding/tracks";
+import { timelineDate, shiftDate } from "@/components/onboarding/pregnancy";
+import { evaluateAnswers } from "@/components/onboarding/evaluate";
 
 // Preset Language List
 const LANGUAGES: { value: SupportedLanguage; label: string; native: string }[] = [
@@ -72,12 +74,21 @@ function OnboardingContent() {
   const question = questions[step - 20];
   const plan = tracks[goal];
   const planHref = prefix + plan.destination;
-  const selectedAnswers = Object.fromEntries(questions.map(q => {
+  const selectedAnswers: Answers = Object.fromEntries(questions.map(q => {
     const value = answers[q.id];
     return [q.id, q.choices && value ? value.split(" · ").filter(item => q.choices?.includes(item)).join(" · ") : value];
   }).filter(([, value]) => value));
+  const estimatedDue = goal === "pregnancy" ? timelineDate(selectedAnswers) : "";
+  const reportFields = ["regularity", "symptoms", "today", "sleepGoals", "sleepHours", "activity", "duration", "length", "flow", "dietType", "pregnancyTopics", "pregnancyToday"];
+  const reportAnswers = Object.fromEntries(Object.entries(selectedAnswers).filter(([key]) => reportFields.includes(key)));
+  const startingAssessment = evaluateAnswers(goal, { ...selectedAnswers, due: estimatedDue }, Object.keys(selectedAnswers).length);
   function changeAnswer(value: string) {
-    setDrafts(current => ({ ...current, [goal]: { ...current[goal], [question.id]: value } }));
+    setAnalyze(false);
+    setDrafts(current => {
+      const next = { ...current[goal], [question.id]: value };
+      const visible = questionsFor(goal, next, (ageOn(birthDate) ?? 0) >= 18);
+      return { ...current, [goal]: Object.fromEntries(visible.map(q => [q.id, next[q.id]])) };
+    });
   }
   const questionnaire = useRef<HTMLDivElement>(null);
   const previousStep = useRef(step);
@@ -107,7 +118,11 @@ function OnboardingContent() {
       setErrorMsg("Please confirm that you want to save your setup.");
       return;
     }
-    const includePeriod = selectedAnswers.start && selectedAnswers.start <= localDate();
+    const includePeriod = goal !== "pregnancy" && selectedAnswers.start && selectedAnswers.start <= localDate();
+    if (estimatedDue && (estimatedDue < shiftDate(localDate(), -14) || estimatedDue > shiftDate(localDate(), 280))) {
+      setErrorMsg("Check your pregnancy dates or skip the date question.");
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
     try {
@@ -142,7 +157,7 @@ function OnboardingContent() {
           },
           setup: {
             goal: plan.title,
-            due: selectedAnswers.due || null,
+            due: estimatedDue || null,
             answers: { ...selectedAnswers, ...(referral ? { Discovery: referral } : {}) },
           },
           ...(includePeriod ? { period: {
@@ -154,9 +169,10 @@ function OnboardingContent() {
       });
       completeOnboarding(computedAgeGroup, language, anonymous ? "Anonymous Friend" : name.trim());
       if (anonymous) openAnonymousModal("shield");
-      if (analyze) {
+      if (analyze && Object.keys(reportAnswers).length) {
         try {
           const result = await request<{report: string}>("/journal/setup-report", {
+            body: { consent: true, answers: reportAnswers, language },
             method: "POST", token: useAuthStore.getState().token ?? activeToken,
           });
           setReport(result.report);
@@ -243,7 +259,7 @@ function OnboardingContent() {
                   const { icon: Icon, title } = tracks[key];
                   return (
                     <button key={key} type="button" className="signature-goal-option"
-                      aria-pressed={goal === key} onClick={() => setGoal(key)}>
+                      aria-pressed={goal === key} onClick={() => { setGoal(key); setAnalyze(false); }}>
                       <span className="signature-goal-icon"><Icon size={22} aria-hidden="true" /></span>
                       <span className="signature-goal-copy"><strong>{title}</strong></span>
                       {goal === key && <Check className="shrink-0" size={17} aria-hidden="true" />}
@@ -343,6 +359,31 @@ function OnboardingContent() {
                 </details>
               </section>
 
+              <section className="signature-assessment" aria-labelledby="assessment-title">
+                <div className="signature-assessment-topline">
+                  <span className="signature-assessment-mark"><Sparkles size={17} aria-hidden="true" /></span>
+                  <div>
+                    <p className="signature-assessment-kicker">A personal starting point</p>
+                    <h2 id="assessment-title">{startingAssessment.heading}</h2>
+                  </div>
+                </div>
+                <p className="signature-assessment-summary">{startingAssessment.summary}</p>
+                <div className="signature-assessment-grid">
+                  <article>
+                    <span>What you told us</span>
+                    <p>{startingAssessment.signal}</p>
+                    {startingAssessment.focus.length > 0 && <div className="signature-assessment-chips">
+                      {startingAssessment.focus.slice(0, 3).map(item => <span key={item}>{item}</span>)}
+                    </div>}
+                  </article>
+                  <article>
+                    <span>Your next useful step</span>
+                    <p>{startingAssessment.nextStep}</p>
+                  </article>
+                </div>
+                <p className="signature-assessment-footnote">Sakhi will show personal patterns only after you have enough dated logs. These answers do not diagnose a condition.</p>
+              </section>
+
               {errorMsg && (
                 <div className="rounded-2xl bg-rose-50 p-3.5 border border-rose-200 flex items-center gap-2.5 text-xs text-rose-700">
                   <AlertCircle className="h-4 w-4 shrink-0" />
@@ -350,7 +391,7 @@ function OnboardingContent() {
                 </div>
               )}
 
-              <p className="text-sm text-ink/70">Find your saved answers in Health Hub → Journal.</p>
+              <p className="text-sm text-ink/70">Your selected track and answers will shape the Health Hub and can be reviewed or cleared from your tracker setup.</p>
               {/* Account Credentials */}
               <div className="space-y-3">
                 <div>
@@ -438,10 +479,14 @@ function OnboardingContent() {
                 <input type="checkbox" required checked={consent} onChange={e => setConsent(e.target.checked)} />
                 Save my health profile and setup answers in my private journal. I can clear the answers later.
               </label>
-              <label className="signature-answer text-sm">
-                <input type="checkbox" checked={analyze} onChange={e => setAnalyze(e.target.checked)} />
-                Request an AI report. Share your goal and selected wellbeing, cycle and lifestyle answers with Sakhi’s AI provider for this report only.
-              </label>
+              {Object.keys(reportAnswers).length > 0 && <section className="space-y-2 text-sm">
+                <p>Optional AI report · Only these answers and your language preference will go to the AI provider.</p>
+                {questions.filter(q => reportAnswers[q.id]).map(q => <p key={q.id}><strong>{q.title}</strong> {reportAnswers[q.id]}</p>)}
+                <label className="signature-answer">
+                  <input type="checkbox" disabled={loading} checked={analyze} onChange={e => setAnalyze(e.target.checked)} />
+                  Share the answers shown above for this one report.
+                </label>
+              </section>}
               {/* Sakhi Trust & Security Badge */}
               <div className="rounded-2xl bg-cream/60 p-3.5 border border-peach/50 flex items-center gap-3 text-xs text-ink/70">
                 <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" />

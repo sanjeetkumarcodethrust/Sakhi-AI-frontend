@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { localDate } from "@/lib/local-date";
-import { cycleApi, type MenstrualCycleResponse, type PeriodLogResponse } from "@/lib/api";
+import { cycleApi, wellnessApi, type MenstrualCycleResponse, type PeriodLogResponse } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,8 @@ export default function CycleHistoryPage() {
   const [editing, setEditing] = useState<PeriodLogResponse | null>(null);
   const [mutationError, setMutationError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportStatus, setReportStatus] = useState("");
   const [cycles, setCycles] = useState<MenstrualCycleResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -52,6 +54,76 @@ export default function CycleHistoryPage() {
     }
   }
 
+  async function downloadSummary() {
+    if (!token || reporting) return;
+    setReporting(true);
+    setReportStatus("");
+    try {
+      const recentCycles = cycles.filter(cycle => cycle.is_complete).slice(0, 6);
+      const fallbackStart = new Date();
+      fallbackStart.setDate(fallbackStart.getDate() - 90);
+      const symptomStart = recentCycles.at(-1)?.cycle_start_date ?? localDate(fallbackStart);
+      const symptomLogs = [] as Awaited<ReturnType<typeof wellnessApi.listSymptoms>>;
+      let offset = 0;
+      let symptomHistoryAvailable = true;
+      let reachedSymptomStart = false;
+      try {
+        while (offset < 5000) {
+          const batch = await wellnessApi.listSymptoms(token, 100, offset);
+          symptomLogs.push(...batch.filter(item => item.start_date >= symptomStart));
+          const reachedOlderHistory = batch.length > 0 && batch[batch.length - 1].start_date < symptomStart;
+          if (batch.length < 100 || reachedOlderHistory) { reachedSymptomStart = true; break; }
+          offset += batch.length;
+        }
+      } catch {
+        symptomHistoryAvailable = false;
+      }
+      const symptomHistoryTruncated = symptomHistoryAvailable && !reachedSymptomStart && offset >= 5000;
+      const groupedSymptoms = new Map<string, { count: number; severities: Map<string, number> }>();
+      for (const item of symptomLogs) {
+        const group = groupedSymptoms.get(item.symptom_code) ?? { count: 0, severities: new Map<string, number>() };
+        group.count += 1;
+        group.severities.set(item.severity, (group.severities.get(item.severity) ?? 0) + 1);
+        groupedSymptoms.set(item.symptom_code, group);
+      }
+      const topSymptoms = [...groupedSymptoms.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 5);
+      const lines = [
+        "Sakhi cycle history summary",
+        `Created: ${localDate()}`,
+        "Personal tracking data for discussion with a healthcare professional. This summary is not a diagnosis or clinical advice.",
+        "",
+        "Recent complete cycles",
+        "Cycle start | Cycle end | Length (days) | Period duration (days)",
+        ...recentCycles.map(cycle => [cycle.cycle_start_date, cycle.cycle_end_date ?? "Not logged", cycle.cycle_length_days ?? "Not available", cycle.period_duration_days ?? "Not available"].join(" | ")),
+        "",
+        "Recent period logs",
+        "Start date | End date | Flow",
+        ...periods.slice(0, 6).map(period => [period.start_date, period.end_date ?? "Not logged", period.flow.toLowerCase()].join(" | ")),
+        "",
+        `Symptoms logged since ${symptomStart}`,
+        ...(symptomHistoryAvailable
+          ? topSymptoms.length
+            ? [`${symptomHistoryTruncated ? "Top five in the retrieved portion" : "Top five by log count"} | Count | Severity counts`, ...topSymptoms.map(([code, group]) => `${code} | ${group.count} | ${[...group.severities.entries()].map(([severity, count]) => `${severity.toLowerCase()}: ${count}`).join(", ")}`), "Free-text symptom notes are not included."]
+            : ["No symptom logs found in this period."]
+          : ["Symptom history could not be loaded; this file contains cycle and period history only."]),
+      ];
+      if (useAuthStore.getState().token !== token) return;
+      const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `sakhi-cycle-summary-${localDate()}.txt`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setReportStatus(!symptomHistoryAvailable ? "Summary downloaded, but symptom history could not be loaded." : symptomHistoryTruncated ? "Summary downloaded; symptom counts are based on the latest retrieved logs." : "Summary downloaded with cycle, period, and symptom counts.");
+    } catch {
+      setReportStatus("Could not prepare the summary. Please try again.");
+    } finally {
+      setReporting(false);
+    }
+  }
+
   if (!token) return <p className="p-6">Sign in to view cycle history.</p>;
 
   if (isLoading) {
@@ -60,12 +132,15 @@ export default function CycleHistoryPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap gap-3 items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-ink">{t("title")}</h1>
-        <Button onClick={() => window.history.back()} variant="ghost" size="sm">
-          ← Back
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => void downloadSummary()} variant="secondary" size="sm" disabled={reporting || !!error}>{reporting ? "Preparing…" : "Download summary"}</Button>
+          <Button onClick={() => window.history.back()} variant="ghost" size="sm">← Back</Button>
+        </div>
       </div>
+
+      {reportStatus && <p role="status" className="mb-4 text-sm text-ink/70">{reportStatus}</p>}
 
       {error && <div role="alert"><p>{error}</p><button className="text-berry underline" onClick={() => setRetry(value => value + 1)}>Retry</button></div>}
       {!error && <section className="mb-8 space-y-3" aria-label="Period logs">

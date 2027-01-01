@@ -57,6 +57,11 @@ export default function ProgressCenterPage() {
     });
   }, [token]);
 
+  useEffect(() => {
+    if (loading || window.location.hash !== "#saved") return;
+    document.getElementById("saved")?.scrollIntoView({ block: "start" });
+  }, [loading]);
+
   if (loading) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
@@ -267,7 +272,7 @@ export default function ProgressCenterPage() {
         </section>
 
         {/* SAVED LEARNING */}
-        <section>
+        <section id="saved" className="scroll-mt-24">
           <div className="mb-4 flex items-center gap-2">
             <Bookmark className="text-berry" size={20} />
             <h2 className="text-lg font-bold text-ink">Saved Learning</h2>

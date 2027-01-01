@@ -61,6 +61,7 @@ const intimacy: Question[] = [
   ]), adult: true, show: a => a.includeIntimacy === "Yes" && !a.intimacyGoals?.includes("Not currently sexually active") },
 ];
 const measurements = [number("height", "How tall are you? (cm)", [50, 300]), number("weight", "What is your weight? (kg)", [10, 500])];
+const goal = (choices: string[]) => multi("focus", "What would you like help with?", choices);
 const lifestyle = [
   select("wearable", "Do you wear a smartwatch or fitness tracker?", yesNo),
   ...measurements,
@@ -88,8 +89,27 @@ const conception: Question[] = [
   { ...multi("conceptionTopics", "What would you like to know about sex and conception?", ["Sex positions", "Orgasm", "Using the bathroom or showering afterwards", "Lubricants", "Not having sex for conception", "No questions"], ["No questions", "Not having sex for conception"]), adult: true },
   multi("sleepGoals", "What would you like to improve about sleep?", ["Fall asleep faster", "Wake up easier", "Sleep through the night", "Nothing"], ["Nothing"]),
 ];
+const pregnancy: Question[] = [
+  select("datingMethod", "How would you like to set your pregnancy timeline?", [
+    "I know my estimated due date", "I know when my last period began", "I know my pregnancy week", "I’ll add this later",
+  ], "This creates an estimated timeline for your journal. You can change it later."),
+  { id: "due", input: "date", title: "What is your estimated due date?", hint: "Use the date shared by your care team if you have one.", show: a => a.datingMethod === "I know my estimated due date" } as Question,
+  { id: "start", input: "date", title: "When did your last period begin?", hint: "Used only to estimate a due date. Skip if you do not know.", show: a => a.datingMethod === "I know when my last period began" } as Question,
+  { id: "pregnancyWeek", input: "number", range: [1, 41], title: "How many full weeks of pregnancy have you completed?", hint: "Use the week your care team gave you, if available.", show: a => a.datingMethod === "I know my pregnancy week" } as Question,
+  { id: "pregnancyWeekDay", input: "number", range: [0, 6], title: "How many days into that week?", hint: "If skipped, the estimate uses zero additional days.", show: a => a.datingMethod === "I know my pregnancy week" && !!a.pregnancyWeek } as Question,
+  goal(["Follow my timeline", "Record symptoms", "Keep appointment notes", "Learn about each stage", "Support sleep and wellbeing"]),
+  select("careTeam", "Are you receiving pregnancy care?", ["Yes, I have a care team", "I’m arranging care", "Not currently", "Prefer not to say"]),
+  { ...select("careSource", "Where did your estimated date come from?", ["A healthcare professional", "Ultrasound", "My own estimate", "I’m not sure"], "Optional context for your own records."), show: a => Boolean(a.due || a.start || a.pregnancyWeek) } as Question,
+  multi("pregnancyTopics", "What would you like Sakhi to help you keep track of?", [
+    "Symptoms and how I feel", "Appointments and questions", "Sleep and energy", "Nutrition and hydration", "Movement", "Medication or supplements", "Baby’s development", "Nothing for now",
+  ], ["Nothing for now"]),
+  multi("pregnancyToday", "What would you like to note today?", [
+    "Nausea", "Fatigue", "Sleep", "Mood", "Appetite", "Movement", "Appointment", "Nothing today",
+  ], ["Nothing today"]),
+  select("pregnancySupport", "Would reminders or a weekly check-in be useful?", ["A gentle weekly check-in", "Reminders I can choose", "Neither right now"]),
+  ...measurements,
+];
 
-const goal = (choices: string[]) => multi("focus", "What would you like help with?", choices);
 export const tracks = {
   wellbeing: { title: "Wellbeing & discharge", icon: Moon, destination: "/health/journal", questions: [
     goal(["Manage symptoms and moods", "Understand discharge", "Learn about PCOS and endometriosis", "Track my energy", "Learn about desire across my cycle", "Learn about orgasm"]),
@@ -107,10 +127,7 @@ export const tracks = {
     ...period, birthControl, conditions, today, discharge, symptoms, ...impacts, mental, ...intimacy, ...lifestyle,
   ] },
   conception: { title: "Trying to conceive", icon: Baby, destination: "/tools/ovulation-calculator", questions: conception },
-  pregnancy: { title: "Track pregnancy", icon: Baby, destination: "/health/journal", questions: [
-    {id: "due", input: "date", title: "What is your estimated due date?", hint: "You can add this later in your journal."} as Question,
-    goal(["Follow my timeline", "Record symptoms", "Keep appointment notes"]), ...measurements,
-  ] },
+  pregnancy: { title: "Track pregnancy", icon: Baby, destination: "/health/journal", questions: pregnancy },
   nutrition: { title: "Weight & nutrition", icon: Utensils, destination: "/health/nutrition", questions: [
     goal(["Log meals", "Track movement", "Track changes in weight"]), ...lifestyle,
     select("dietType", "What is your diet preference?", ["Vegetarian", "Non-vegetarian", "Vegan", "Vegetarian with eggs", "Other"]),

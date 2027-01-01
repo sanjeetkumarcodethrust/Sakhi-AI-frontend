@@ -1179,9 +1179,10 @@ export const learningApi = {
       token,
     }),
 
-  getRecommendations: (token: string, limit?: number, includeCompleted?: boolean) => {
+  getRecommendations: (token: string, limit?: number, includeCompleted?: boolean, language?: string) => {
     const qs = new URLSearchParams();
     if (limit) qs.set("limit", String(limit));
+    if (language) qs.set("language", language);
     if (includeCompleted !== undefined) qs.set("include_completed", String(includeCompleted));
     return request<RecommendationListResponse>(`/learning/recommendations?${qs.toString()}`, { token });
   },
