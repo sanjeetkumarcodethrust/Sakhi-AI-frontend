@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import { useTranslations } from "next-intl";
 import { type TodaySnapshot } from "@/lib/api";
 import { Card } from "@/components/ui/Card";
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function SymptomsSnapshotCard({ today }: Props) {
+  const locale = useLocale();
   const t = useTranslations("Wellness.dashboard.symptoms");
 
   return (
@@ -16,7 +18,7 @@ export function SymptomsSnapshotCard({ today }: Props) {
         <h3 className="font-medium text-ink flex items-center gap-2">
           {t("title", { fallback: "Today's symptoms" })}
         </h3>
-        <Link href="/health/symptoms" className="text-xs text-berry hover:underline font-medium">
+        <Link href={(locale === "en" ? "" : "/" + locale) + "/health/symptoms"} className="text-xs text-berry hover:underline font-medium">
           {t("viewAll", { fallback: "View all" })}
         </Link>
       </div>

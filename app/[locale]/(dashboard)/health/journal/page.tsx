@@ -95,13 +95,22 @@ export default function JournalPage() {
     const result = await request<Journal>("/journal", { token });
     if (useAuthStore.getState().token !== token) return;
     if (initialize) {
-      const initial = preferred(result)[0];
-      const today = localDate();
+      const fragment = window.location.hash;
+      const requested = fragment.slice(5) as Kind;
+      const allowed = fragment.startsWith("#log-") && Object.hasOwn(categories, requested)
+        && (requested !== "intimacy" || result.adult);
+      const initial = allowed ? requested : preferred(result)[0];
+      const date = fragment.slice(5);
+      const today = /^#day-\d{4}-\d{2}-\d{2}$/.test(fragment) && date <= localDate()
+        && localDate(new Date(date + "T12:00:00")) === date ? date : localDate();
       const saved = result.entries.find(e => e.kind === initial && e.day === today);
       setDay(today);
       setKind(initial);
       setEntry({ value: saved?.value ?? "", note: saved?.note ?? "" });
-      setShowAllHistory(false);
+      setShowAllHistory(date === today || !preferred(result).includes(initial));
+      if (allowed || date === today) {
+        requestAnimationFrame(() => document.getElementById("journal-editor")?.focus());
+      }
     }
     setOwner(token);
     setData(result);
@@ -210,7 +219,7 @@ export default function JournalPage() {
       <p role="status" className="text-berry mb-3">{message}</p>
       <fieldset disabled={busy} className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <h2>Log for this day</h2>
+          <h2 id="journal-editor" tabIndex={-1} className="scroll-mt-24">Log for this day</h2>
           <label>Category<select value={kind} onChange={e => choose(e.target.value as Kind, day)}>
             {kindOptions.map(k =>
               <option key={k} value={k}>{categories[k][0]}</option>)}
