@@ -2,7 +2,7 @@
 import { localDate } from "@/lib/local-date";
 
 import { useState, useCallback, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/auth-store";
 import {
@@ -28,6 +28,9 @@ type ModalState =
 
 export default function NutritionPage() {
   const t = useTranslations("Nutrition");
+  const locale = useLocale();
+  const nutritionHistoryHref =
+    locale === "en" ? "/health/nutrition/history" : `/${locale}/health/nutrition/history`;
   const token = useAuthStore(s => s.token);
 
   const today = localDate();
@@ -122,15 +125,15 @@ export default function NutritionPage() {
 
   if (!token) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <p className="text-ink/60">{t("errors.notAuthenticated")}</p>
+      <div className="flex flex-1 items-center justify-center rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] p-8 text-center shadow-sm">
+        <p className="text-[#36212B]/75">{t("errors.notAuthenticated")}</p>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-6 py-6 animate-pulse">
+      <div className="flex flex-1 flex-col gap-6 py-2 animate-pulse">
         <div className="h-32 bg-peach/10 rounded-3xl" />
         <div className="h-40 bg-peach/5 rounded-2xl" />
         <div className="h-40 bg-peach/5 rounded-2xl" />
@@ -140,12 +143,12 @@ export default function NutritionPage() {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center gap-4 py-12 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] py-12 text-center shadow-sm">
         <span className="text-4xl">⚠️</span>
         <p className="text-ink/70">{error}</p>
         <button
           onClick={fetchSummary}
-          className="px-4 py-2 rounded-xl bg-peach text-white text-sm font-medium"
+          className="rounded-full bg-[#3F1F36] px-5 py-2 text-sm font-medium text-[#FFFAF3] hover:bg-[#76283E]"
         >
           {t("actions.retry")}
         </button>
@@ -154,7 +157,7 @@ export default function NutritionPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 py-6">
+    <div className="flex flex-1 flex-col gap-6 pb-8">
       {/* Toast */}
       {toastMsg && (
         <div className="fixed top-4 right-4 z-50 bg-green-600 text-white px-4 py-2 rounded-2xl text-sm shadow-lg animate-bounce">
@@ -163,9 +166,9 @@ export default function NutritionPage() {
       )}
 
       {/* Page header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink">{t("hub.title")}</h1>
+          <h1 className="font-display text-2xl font-bold text-[#36212B] md:text-3xl">{t("hub.title")}</h1>
           <p className="text-sm text-ink/50 mt-0.5">
             {new Date(today + "T00:00:00").toLocaleDateString(undefined, {
               weekday: "long",
@@ -175,8 +178,8 @@ export default function NutritionPage() {
           </p>
         </div>
         <Link
-          href="/health/nutrition/history"
-          className="text-sm text-peach font-medium hover:underline"
+          href={nutritionHistoryHref}
+          className="text-sm font-semibold text-[#76283E] hover:underline"
         >
           {t("hub.history")}
         </Link>

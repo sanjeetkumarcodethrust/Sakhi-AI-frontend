@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useTranslations, useFormatter } from "next-intl";
+import { useLocale, useTranslations, useFormatter } from "next-intl";
 import { localDate } from "@/lib/local-date";
 import { cycleApi, type MenstrualCycleResponse, type PeriodLogResponse } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
@@ -10,6 +12,9 @@ import { Button } from "@/components/ui/Button";
 
 export default function CycleHistoryPage() {
   const t = useTranslations("CycleTracker.history");
+  const tHealth = useTranslations("Health");
+  const locale = useLocale();
+  const cycleHref = locale === "en" ? "/health/cycle" : `/${locale}/health/cycle`;
   const format = useFormatter();
   const token = useAuthStore((s) => s.token);
   
@@ -52,19 +57,31 @@ export default function CycleHistoryPage() {
     }
   }
 
-  if (!token) return <p className="p-6">Sign in to view cycle history.</p>;
+  if (!token) return (
+    <div className="flex flex-1 flex-col justify-center rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] p-6 shadow-sm">
+      <p className="text-sm text-[#36212B]/80">Sign in to view cycle history.</p>
+    </div>
+  );
 
   if (isLoading) {
-    return <div className="py-12 text-center text-ink/50">Loading…</div>;
+    return (
+      <div className="flex flex-1 items-center justify-center py-16 text-ink/50">
+        Loading…
+      </div>
+    );
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-ink">{t("title")}</h1>
-        <Button onClick={() => window.history.back()} variant="ghost" size="sm">
-          ← Back
-        </Button>
+    <div className="flex flex-1 flex-col pb-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold text-[#36212B] md:text-3xl">{t("title")}</h1>
+        <Link
+          href={cycleHref}
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DED3] bg-[#FFFDF9] px-3.5 py-1.5 text-sm font-medium text-[#76283E] transition-colors hover:border-[#76283E]/40 hover:bg-[#F6E9E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76283E]/50"
+        >
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{tHealth("cycle")}</span>
+        </Link>
       </div>
 
       {error && <div role="alert"><p>{error}</p><button className="text-berry underline" onClick={() => setRetry(value => value + 1)}>Retry</button></div>}

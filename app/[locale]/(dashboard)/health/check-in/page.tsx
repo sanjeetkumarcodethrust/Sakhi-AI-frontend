@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { localDate } from "@/lib/local-date";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { DailyCheckIn, type InitialCheckInData } from "@/components/health/check-in/DailyCheckIn";
 import { wellnessApi } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 
 export default function CheckInPage() {
   const router = useRouter();
-  const tCommon = useTranslations("HealthProfile.onboarding");
+  const locale = useLocale();
+  const healthHubHref = locale === "en" ? "/health" : `/${locale}/health`;
   const [initialData, setInitialData] = useState<InitialCheckInData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,38 +36,37 @@ export default function CheckInPage() {
     return () => { active = false; };
   }, [token, day, retry]);
 
-  if (error) return <div className="p-6">
-    <p role="alert">{error}</p>
-    {token && <button onClick={() => setRetry(value => value + 1)} className="text-berry underline">Retry</button>}
-  </div>;
+  if (error) return (
+    <div className="flex flex-1 flex-col gap-3 rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] p-6 shadow-sm">
+      <p role="alert" className="text-sm text-[#36212B]">{error}</p>
+      {token && (
+        <button
+          type="button"
+          onClick={() => setRetry(value => value + 1)}
+          className="w-fit rounded-full bg-[#3F1F36] px-4 py-2 text-sm font-medium text-[#FFFAF3] hover:bg-[#76283E]"
+        >
+          Retry
+        </button>
+      )}
+    </div>
+  );
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-berry"></div>
+      <div className="flex flex-1 items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-berry/30 border-t-berry" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-      <header>
-        <button
-          onClick={() => router.back()}
-          className="text-sm font-medium text-ink/60 hover:text-berry mb-4 flex items-center gap-1"
-        >
-          ← {tCommon("back")}
-        </button>
-      </header>
-
-      <main>
-        <DailyCheckIn 
-          initialData={initialData}
-          date={day}
-          onSuccess={() => router.push("/health")}
-          onCancel={() => router.back()}
-        />
-      </main>
+    <div className="flex flex-1 flex-col space-y-6 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <DailyCheckIn
+        initialData={initialData}
+        date={day}
+        onSuccess={() => router.push(healthHubHref)}
+        onCancel={() => router.push(healthHubHref)}
+      />
     </div>
   );
 }

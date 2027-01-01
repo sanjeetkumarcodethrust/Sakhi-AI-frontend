@@ -56,7 +56,7 @@ export function AppFooter() {
   };
 
   return (
-    <footer className="signature-footer border-t border-peach/70 bg-[#0C151B] text-slate-300 text-xs selection:bg-rose-500 selection:text-white">
+    <footer className="signature-footer border-t border-peach/70 bg-[#0C151B] pb-20 text-slate-300 text-xs selection:bg-rose-500 selection:text-white lg:pb-0">
       {/* Top Banner: Brand Statement & Badges */}
       <div className="border-b border-slate-800 bg-[#091015] py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">

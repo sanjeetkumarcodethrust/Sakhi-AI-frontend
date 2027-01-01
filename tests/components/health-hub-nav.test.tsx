@@ -3,15 +3,20 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { HealthHubNav } from "@/components/health/HealthHubNav";
 
 let mockPathname = "/health";
+let mockLocale = "en";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }));
 
 vi.mock("next-intl", () => ({
+  useLocale: () => mockLocale,
   useTranslations: () => (key: string) => {
     const translations: Record<string, string> = {
       title: "Health Hub",
+      backToHub: "Back to Health Hub",
+      sectionsLabel: "Health Hub sections",
+      checkIn: "Check-in",
       cycle: "Cycle & Periods",
       nutrition: "Nutrition & Diet",
       activity: "Activity",
@@ -24,6 +29,7 @@ vi.mock("next-intl", () => ({
 describe("HealthHubNav", () => {
   beforeEach(() => {
     mockPathname = "/health";
+    mockLocale = "en";
   });
 
   it("renders all five Health Hub navigation sections on the landing page", () => {
@@ -57,19 +63,32 @@ describe("HealthHubNav", () => {
     expect(screen.getByRole("link", { name: "Nutrition & Diet" })).not.toHaveAttribute("aria-current");
   });
 
-  it("handles locale-prefixed paths and nested history routes", () => {
+  it("preserves locale prefix on back and section links for nested history routes", () => {
     mockPathname = "/hi/health/nutrition/history";
+    mockLocale = "hi";
+    render(<HealthHubNav />);
+
+    expect(screen.getByRole("link", { name: /back to health hub/i })).toHaveAttribute("href", "/hi/health");
+    expect(screen.getByRole("link", { name: "Check-in" })).toHaveAttribute("href", "/hi/health/check-in");
+    expect(screen.getByRole("link", { name: "Nutrition & Diet" })).toHaveAttribute("href", "/hi/health/nutrition");
+    expect(screen.getByRole("link", { name: "Nutrition & Diet" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("highlights Cycle when viewing the cycle tracker route", () => {
+    mockPathname = "/health/tracker";
     render(<HealthHubNav />);
 
     expect(screen.getByRole("link", { name: /back to health hub/i })).toHaveAttribute("href", "/health");
-    expect(screen.getByRole("link", { name: "Nutrition & Diet" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Cycle & Periods" })).toHaveAttribute("aria-current", "page");
   });
 
   it("keeps all five links visible on every subpage", () => {
     const subpages = [
       { path: "/health/check-in", active: "Check-in" },
       { path: "/health/cycle", active: "Cycle & Periods" },
+      { path: "/health/cycle/history", active: "Cycle & Periods" },
       { path: "/health/nutrition", active: "Nutrition & Diet" },
+      { path: "/health/nutrition/history", active: "Nutrition & Diet" },
       { path: "/health/activity", active: "Activity" },
       { path: "/health/symptoms", active: "Symptoms & Mood" },
     ];

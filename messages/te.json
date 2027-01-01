@@ -183,7 +183,10 @@
     "symptoms": "Symptoms & Mood",
     "insights": "Insights",
     "comingSoon": "Coming Soon",
-    "comingSoonDescription": "We are building something special here. The Health Hub will be available in a future update."
+    "comingSoonDescription": "We are building something special here. The Health Hub will be available in a future update.",
+    "checkIn": "Check-in",
+    "backToHub": "Back to Health Hub",
+    "sectionsLabel": "Health Hub sections"
   },
   "HealthProfile": {
     "loading": "Loading your health profile…",

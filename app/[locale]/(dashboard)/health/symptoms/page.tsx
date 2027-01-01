@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { wellnessApi, SymptomLogResponse } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 
 export default function SymptomsHistoryPage() {
   const router = useRouter();
+  const locale = useLocale();
+  const checkInHref = locale === "en" ? "/health/check-in" : `/${locale}/health/check-in`;
   const t = useTranslations("Wellness.history");
   const ts = useTranslations("Wellness.symptoms");
   const tsev = useTranslations("Wellness.severity");
-  const tCommon = useTranslations("Common");
   const tCheckin = useTranslations("Wellness.checkin");
   
   const token = useAuthStore(s => s.token);
@@ -55,37 +56,32 @@ export default function SymptomsHistoryPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-berry"></div>
+      <div className="flex flex-1 items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-berry/30 border-t-berry" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+    <div className="flex flex-1 flex-col gap-6 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <header>
-        <button
-          onClick={() => router.back()}
-          className="text-sm font-medium text-ink/60 hover:text-berry mb-4 flex items-center gap-1"
-        >
-          ← {tCommon("back")}
-        </button>
-        <h1 className="text-3xl font-bold text-ink">{t("title")}</h1>
-        <p className="text-ink/70 mt-2">{t("subtitle")}</p>
+        <h1 className="font-display text-2xl font-bold text-[#36212B] md:text-3xl">{t("title")}</h1>
+        <p className="mt-1 text-sm text-[#36212B]/70 md:text-base">{t("subtitle")}</p>
       </header>
 
-      {deleteError && <p role="alert">{deleteError}</p>}
+      {deleteError && <p role="alert" className="text-sm text-red-700">{deleteError}</p>}
       {error ? (
-        <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
           <p role="alert">{error}</p>
-          {token && <button className="underline" onClick={() => setRetry(value => value + 1)}>Retry</button>}
+          {token && <button type="button" className="mt-2 underline" onClick={() => setRetry(value => value + 1)}>Retry</button>}
         </div>
       ) : symptoms.length === 0 ? (
-        <div className="bg-sand/30 p-8 rounded-2xl border border-peach/30 text-center">
-          <p className="text-ink/70">{t("noData")}</p>
+        <div className="rounded-2xl border border-[#E8DED3] bg-[#FFFDF9] p-8 text-center shadow-sm">
+          <p className="text-[#36212B]/75">{t("noData")}</p>
           <button
-            onClick={() => router.push("/health/check-in")}
-            className="mt-4 px-6 py-2 bg-berry text-white rounded-lg font-medium hover:bg-berry/90 transition-colors"
+            type="button"
+            onClick={() => router.push(checkInHref)}
+            className="mt-4 rounded-full bg-[#3F1F36] px-6 py-2.5 text-sm font-medium text-[#FFFAF3] transition-colors hover:bg-[#76283E]"
           >
             {tCheckin("title")}
           </button>
