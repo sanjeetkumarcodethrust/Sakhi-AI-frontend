@@ -42,6 +42,7 @@ function LearnPageContent() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   const [sortBy, setSortBy] = useState<string>("recommended");
   
   const searchQuery = searchParams?.get("search") || "";
@@ -128,7 +129,7 @@ function LearnPageContent() {
   const isSearchingOrFiltering = !!searchQuery || !!typeFilter;
 
   return (
-    <div className="mx-auto flex max-w-[1536px] gap-8 px-4 py-6 md:px-8">
+    <div className="signature-learning mx-auto flex max-w-[1536px] gap-8 px-4 py-6 md:px-8">
       {/* Left Sidebar (Desktop) - Kept intact as requested */}
       <div className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-24">
@@ -139,7 +140,7 @@ function LearnPageContent() {
       {/* Mobile Drawer */}
       <LearnMobileDrawer 
         isOpen={mobileNavOpen} 
-        onClose={() => setMobileNavOpen(false)} 
+        onClose={closeMobileNav}
       />
 
       {/* Main Content Area */}

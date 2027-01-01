@@ -156,8 +156,8 @@ export default function ContentDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 md:px-8">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="signature-reading signature-detail mx-auto max-w-4xl px-4 py-8 md:px-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link href="/learn" className="inline-flex items-center gap-1 text-sm text-berry hover:underline">
           ← Back to Learn
         </Link>
@@ -220,7 +220,7 @@ export default function ContentDetailPage() {
             <SponsorBadge sponsor={content.sponsor} className="ml-2" />
           )}
         </div>
-        <header className="mb-8">
+        <header className="signature-intro-panel mb-8">
         {content.thumbnail_url && (
           <div className="mb-6 overflow-hidden rounded-3xl aspect-video w-full bg-slate-100 shadow-sm relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}

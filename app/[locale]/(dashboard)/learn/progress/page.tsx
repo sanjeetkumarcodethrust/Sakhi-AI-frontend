@@ -68,7 +68,7 @@ export default function ProgressCenterPage() {
   if (!stats) return null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
+    <div className="signature-detail mx-auto max-w-5xl px-4 py-8 md:px-8">
       <Link href="/learn" className="mb-6 inline-flex items-center gap-1 text-sm text-berry hover:underline">
         ← Back to Learn
       </Link>

@@ -136,7 +136,7 @@ function CaregiversPageContent() {
   }, [data, sortBy, locale]);
 
   return (
-    <div className="mx-auto flex max-w-[1536px] gap-8 px-4 py-6 md:px-8">
+    <div className="signature-caregivers mx-auto flex max-w-[1536px] gap-8 px-4 py-6 md:px-8">
       {/* Left Sidebar (Desktop) */}
       <div className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-24">

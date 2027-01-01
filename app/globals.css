@@ -46,7 +46,7 @@ body {
   color: #1f2433;
 }
 
-/* Skip link — visible on keyboard focus */
+/* Skip link â€” visible on keyboard focus */
 .skip-link {
   position: absolute;
   left: 1rem;
@@ -193,4 +193,269 @@ nav[aria-label="Mobile navigation"] a {flex:1;padding-inline:6px;white-space:now
   .signature-brand {font-size:25px}
   .signature-brand svg {width:24px}
   .signature-intro a {padding-inline:11px}
+}
+
+/* Sakhi Signature: shared visual language for the complete signed-in product. */
+:root {
+  --sakhi-ivory: #FCFAF5;
+  --sakhi-paper: #FFFDF9;
+  --sakhi-ink: #36212B;
+  --sakhi-wine: #76283E;
+  --sakhi-wine-deep: #3F1F36;
+  --sakhi-rose: #B85B67;
+  --sakhi-sage: #687C68;
+  --sakhi-sage-wash: #E9EEE7;
+  --sakhi-brass: #B88C52;
+  --sakhi-line: #E8DED3;
+  --sakhi-shadow: 0 16px 44px rgba(54, 33, 43, .075);
+}
+
+body { background: var(--sakhi-ivory); color: var(--sakhi-ink); }
+header.signature-app-header { border-color: var(--sakhi-line); background: rgba(255,253,249,.91); box-shadow: 0 5px 24px rgba(54,33,43,.035); }
+nav[aria-label="App navigation"] { gap: 3px; }
+nav[aria-label="App navigation"] a { border-radius: 999px; font-size: 12px; letter-spacing: .01em; }
+nav[aria-label="App navigation"] a[aria-current="page"] { color: var(--sakhi-wine); background: #F2E7E5; }
+nav[aria-label="Mobile navigation"] { border-color: var(--sakhi-line); background: rgba(255,253,249,.97); box-shadow: 0 -10px 35px rgba(54,33,43,.08); }
+footer.signature-footer { border-color: #513747; background: #2F1B2B; color: #F4EAE1; }
+footer.signature-footer > div:first-child { background: #281725; border-color: #ffffff18; }
+footer.signature-footer a:hover { color: #F1C98E; }
+.signature-dashboard { padding-top: clamp(22px, 4vw, 46px); padding-bottom: 70px; }
+.signature-dashboard > h1 { font-size: clamp(36px, 5vw, 58px); line-height: 1; font-weight: 500; }
+.signature-dashboard .signature-actions { border: 1px solid #E8DED3; box-shadow: 0 9px 30px rgba(54,33,43,.045); }
+.signature-dashboard .signature-actions a { color: var(--sakhi-wine); }
+.signature-dashboard .signature-board > div:last-child { border: 1px solid var(--sakhi-line); border-radius: 24px; padding: clamp(22px, 3vw, 38px); background: #FFFDF9; box-shadow: var(--sakhi-shadow); }
+.signature-health, .signature-about, .signature-learning, .signature-caregivers { color: var(--sakhi-ink); }
+.signature-health h1, .signature-health h2, .signature-health h3,
+.signature-about h1, .signature-about h2, .signature-about h3,
+.signature-learning h1, .signature-learning h2, .signature-caregivers h1,
+.signature-caregivers h2 { font-family: var(--font-display); letter-spacing: -.035em; }
+
+/* Health Hub: a calm, editorial tracking desk with distinct data surfaces. */
+.signature-health { max-width: 1180px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 38px); }
+.signature-health > div:first-child { padding-top: 30px; }
+.signature-health-header { padding: 4px 0 20px; border-bottom: 1px solid var(--sakhi-line); }
+.signature-health-header h1 { font-size: clamp(38px, 5vw, 62px); line-height: .98; font-weight: 500; color: var(--sakhi-ink); }
+.signature-health-header p { margin-top: 10px; color: #75666A; font-size: 14px; }
+.signature-health-header > nav { border: 0; gap: 8px; padding: 10px 0 2px; }
+.signature-health-header > nav a { border: 1px solid transparent; border-radius: 999px; padding: 10px 15px; font-size: 12px; letter-spacing: .015em; }
+.signature-health-header > nav a[aria-current="page"] { background: var(--sakhi-wine-deep); color: #fffaf3; box-shadow: 0 5px 14px #3f1f3622; }
+.signature-health > div > div.flex.flex-col.gap-6 { gap: 22px; }
+.signature-health [class*="rounded-3xl"][class*="border"],
+.signature-health [class*="rounded-2xl"][class*="border"] { border-color: var(--sakhi-line); box-shadow: var(--sakhi-shadow); }
+.signature-health [class*="rounded-3xl"][class*="border"] { border-radius: 24px; }
+.signature-health [class*="rounded-2xl"][class*="border"] { border-radius: 19px; }
+.signature-health button, .signature-health a { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.signature-health a:hover, .signature-health button:hover { transform: translateY(-1px); }
+.signature-health [class~="bg-berry"] { background-color: var(--sakhi-wine-deep); }
+.signature-health [class*="text-berry"] { color: var(--sakhi-wine); }
+.signature-health [class~="bg-peach"] { background-color: #F7EEE5; }
+.signature-health [class~="bg-blush"] { background-color: #F6E9E8; }
+.signature-health [class~="bg-lavender"] { background-color: #EEEAF3; }
+.signature-health [class*="border-peach"] { border-color: var(--sakhi-line); }
+.signature-health h3 { font-size: 19px; font-weight: 600; }
+.signature-health .signature-history { border: 1px solid #DED5E8; border-radius: 24px; box-shadow: var(--sakhi-shadow); }
+
+/* About: story-led brand page, with high contrast editorial sections. */
+.signature-about { padding-top: 28px; padding-bottom: 72px; }
+.signature-about > section:first-child { min-height: 560px; display: flex; flex-direction: column; justify-content: space-between; border: 0; border-radius: 30px; padding: clamp(28px, 6vw, 76px); color: #FFF8ED; background: linear-gradient(90deg, rgba(39,17,36,.94) 0%, rgba(57,25,48,.83) 48%, rgba(57,25,48,.2) 100%), url('/signature/cover.webp') 68% 43%/cover, #3F1F36; box-shadow: 0 24px 60px rgba(63,31,54,.16); }
+.signature-about > section:first-child h1 { max-width: 850px; font-size: clamp(44px, 7vw, 88px); line-height: .98; font-weight: 500; letter-spacing: -.055em; color: #FFF8ED; }
+.signature-about > section:first-child p { max-width: 670px; color: #F5E8E2; font-size: clamp(15px, 1.4vw, 18px); }
+.signature-about > section:first-child strong { color: #F1C98E; }
+.signature-about > section:first-child > div:last-child { border-color: #fff4; }
+.signature-about > section:first-child > div:last-child > div { min-height: 112px; border: 1px solid #fff3; border-radius: 18px; background: #ffffff12; backdrop-filter: blur(14px); padding: 18px; }
+.signature-about > section:first-child > div:last-child p:first-child { font: 500 30px/1 Georgia, serif; color: #F1C98E; }
+.signature-about > section:first-child > div:last-child p:not(:first-child) { color: #FFF8ED; }
+.signature-about > div:nth-child(2) { position: sticky; top: 68px; z-index: 15; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding: 13px 0; border-color: var(--sakhi-line); background: color-mix(in srgb, var(--sakhi-ivory) 88%, transparent); backdrop-filter: blur(14px); }
+.signature-about > div:nth-child(2) button { flex: 0 0 auto; border-radius: 999px; padding: 11px 17px; border: 1px solid var(--sakhi-line); background: var(--sakhi-paper); color: #67575C; }
+.signature-about > div:nth-child(2) button.bg-berry { border-color: var(--sakhi-wine-deep); background: var(--sakhi-wine-deep); color: white; }
+.signature-about > div:nth-child(3) { padding-top: 12px; }
+.signature-about > div:nth-child(3) > div { border-radius: 24px; }
+.signature-about [class*="rounded-2xl"][class*="border"] { border-color: var(--sakhi-line); box-shadow: 0 9px 26px rgba(54,33,43,.05); }
+.signature-about [class*="bg-gradient"] { background-image: linear-gradient(135deg, #F7ECE6, #FFFDF9 58%, #E9EEE7); }
+
+/* Learning and caregiving: immersive content shelves, not a single hero above generic grids. */
+.signature-learning, .signature-caregivers { align-items: flex-start; padding-top: 26px; padding-bottom: 64px; }
+.signature-learning > div.flex-1, .signature-caregivers > div.flex-1 { min-width: 0; }
+.signature-learning > div.flex-1 > section, .signature-caregivers > div.flex-1 > section { margin-bottom: 22px; }
+.signature-learning .signature-library { min-height: 430px; padding: clamp(26px, 4vw, 48px); border: 0; border-radius: 28px; box-shadow: 0 22px 55px rgba(29,26,44,.2); }
+.signature-learning .signature-library h1 { max-width: 680px; font-size: clamp(42px, 5.7vw, 72px); line-height: .98; letter-spacing: -.055em; }
+.signature-learning .signature-library h1 + p { max-width: 570px; margin-top: 14px; color: #F1E8E8; font-size: 15px; }
+.signature-learning .signature-library input { border-color: #fff7; border-radius: 15px; min-height: 54px; }
+.signature-learning .signature-library button { border-radius: 999px; }
+.signature-learning .signature-library-controls { padding-bottom: 10px; border-bottom: 1px solid #ffffff40; }
+.signature-learning > div.flex-1 > div:has(> .grid) { margin-top: 26px; }
+.signature-learning [class*="rounded-2xl"][class*="border"], .signature-learning [class*="rounded-3xl"][class*="border"] { border-color: var(--sakhi-line); box-shadow: 0 12px 32px rgba(54,33,43,.07); }
+.signature-learning [class*="grid-cols-1"][class*="gap-5"] > a,
+.signature-learning [class*="grid-cols-1"][class*="gap-5"] > div { min-width: 0; }
+.signature-learning button, .signature-learning a { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.signature-learning [class*="rounded-2xl"]:hover, .signature-learning [class*="rounded-3xl"]:hover { border-color: #D8B99A; }
+.signature-caregivers > div.flex-1 > div#modules { margin-top: 30px; }
+.signature-caregivers > div.flex-1 > div#modules > div { border: 1px solid var(--sakhi-line); border-radius: 26px; padding: clamp(18px, 3vw, 34px); background: var(--sakhi-paper); box-shadow: var(--sakhi-shadow); }
+.signature-caregivers > div.flex-1 > div#modules h2 { font-size: clamp(27px, 3.6vw, 42px); font-weight: 500; line-height: 1.05; }
+.signature-caregivers > div.flex-1 input, .signature-caregivers > div.flex-1 select { border-color: var(--sakhi-line); border-radius: 14px; background: #FFFEFB; min-height: 46px; }
+.signature-caregivers [class*="grid-cols-1"][class*="gap-5"] > * { min-width: 0; }
+.signature-caregivers [class*="rounded-2xl"][class*="border"], .signature-caregivers [class*="rounded-3xl"][class*="border"] { border-color: var(--sakhi-line); box-shadow: 0 11px 30px rgba(54,33,43,.065); }
+.signature-caregivers button, .signature-caregivers a { transition: transform .2s ease, box-shadow .2s ease; }
+.signature-caregivers a:hover, .signature-caregivers button:hover { transform: translateY(-1px); }
+.signature-learning aside, .signature-caregivers aside { border-radius: 22px; }
+.signature-learning aside a, .signature-caregivers aside a { border-radius: 12px; }
+
+@media (max-width: 767px) {
+  .signature-health { padding-inline: 14px; }
+  .signature-health > div:first-child { padding-top: 16px; }
+  .signature-health-header { padding-bottom: 13px; }
+  .signature-health-header > nav { margin-inline: -2px; padding-bottom: 7px; }
+  .signature-health-header > nav a { padding: 9px 12px; }
+  .signature-about { padding: 16px 12px 42px; }
+  .signature-about > section:first-child { min-height: 610px; border-radius: 24px; background-position: 62% center; }
+  .signature-about > section:first-child > div:last-child { margin-top: 30px; }
+  .signature-about > section:first-child > div:last-child > div { padding: 12px; }
+  .signature-about > section:first-child > div:last-child p:first-child { font-size: 24px; }
+  .signature-about > div:nth-child(2) { top: 56px; justify-content: flex-start; }
+  .signature-about > div:nth-child(2) button { font-size: 11px; padding: 9px 13px; }
+  .signature-learning, .signature-caregivers { display: block; padding: 14px 12px 42px; }
+  .signature-learning .signature-library { min-height: 490px; border-radius: 24px; padding: 20px; }
+  .signature-learning .signature-library h1 { padding-top: 62px; font-size: clamp(39px, 11vw, 58px); }
+  .signature-learning .signature-library h1 + p { font-size: 14px; }
+  .signature-learning > div.flex-1 > div:has(> .grid) { margin-top: 18px; }
+  .signature-caregivers > div.flex-1 > div#modules > div { border-radius: 22px; padding: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-health *, .signature-about *, .signature-learning *, .signature-caregivers * { scroll-behavior: auto; transition-duration: .01ms !important; }
+}
+
+/* Secondary pages share the same reading rhythm and component surfaces. */
+.signature-utility, .signature-detail {
+  padding-block: clamp(24px, 4vw, 52px) clamp(40px, 6vw, 76px);
+}
+.signature-utility h1, .signature-detail h1, .signature-recovery h1 {
+  font: 400 clamp(34px, 5vw, 60px)/1.04 var(--font-display);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.signature-utility h2, .signature-detail h2, .signature-health-pages h2 {
+  font-family: var(--font-display);
+  letter-spacing: -.025em;
+}
+.signature-intro-panel {
+  border: 1px solid var(--sakhi-line);
+  border-radius: 24px;
+  padding: clamp(21px, 4vw, 42px);
+  background: linear-gradient(115deg, #f5e6e4, var(--sakhi-paper) 70%, var(--sakhi-sage-wash));
+}
+.signature-sage-panel { background: var(--sakhi-sage-wash); }
+.signature-utility .signature-panel, .signature-detail .signature-panel {
+  min-width: 0;
+  border-color: var(--sakhi-line);
+}
+.signature-settings-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.signature-settings-wide { grid-column: 1 / -1; }
+.signature-reading .signature-intro-panel img { border-radius: 16px; }
+.signature-reading :is(article, pre) { overflow-wrap: anywhere; }
+.signature-reading pre { overflow: auto; }
+.signature-health-pages:not(:has(.signature-health)) {
+  width: min(100%, 74rem);
+  margin-inline: auto;
+  padding: 18px clamp(16px, 4vw, 42px) 40px;
+}
+.signature-health-pages :is(h1, h2) { text-wrap: balance; }
+.signature-health-pages h1 { font-family: var(--font-display); letter-spacing: -.035em; }
+.signature-health-pages .signature-panel { border-color: var(--sakhi-line); }
+.signature-health-dashboard .signature-health-today {
+  border: 1px solid var(--sakhi-line);
+  border-radius: 27px;
+  padding: clamp(12px, 2vw, 24px);
+  background: #f5e9e6;
+}
+.signature-health-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.signature-health-links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  border: 1px solid var(--sakhi-line);
+  border-radius: 15px;
+  padding: 12px;
+  background: var(--sakhi-paper);
+  color: var(--sakhi-wine);
+  font-size: 14px;
+  font-weight: 650;
+}
+.signature-health-links a:hover { background: var(--sakhi-sage-wash); }
+.signature-health-links svg { flex: none; }
+.signature-recovery-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(14px, 3vw, 34px);
+}
+.signature-recovery-panel {
+  align-self: center;
+  border: 1px solid var(--sakhi-line);
+  border-radius: 24px;
+  background: var(--sakhi-paper);
+  padding: clamp(22px, 4vw, 48px);
+  box-shadow: var(--sakhi-shadow);
+}
+.signature-recovery-art {
+  min-height: 480px;
+  background-position: 70% center;
+}
+.signature-admin header {
+  background: var(--sakhi-paper);
+  border-color: var(--sakhi-line);
+}
+.signature-admin main h1 { font-family: var(--font-display); letter-spacing: -.025em; }
+.signature-admin main :is(input, select, textarea) { border-color: var(--sakhi-line); }
+@media (max-width: 640px) {
+  .signature-settings-grid, .signature-recovery-grid { grid-template-columns: minmax(0, 1fr); }
+  .signature-recovery-art { min-height: 160px; background-position: 70% 42%; }
+  .signature-health-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signature-utility .signature-panel { padding-inline: 18px; }
+}
+
+@media (max-width: 639px) {
+  .signature-app-bar { flex-wrap: wrap; }
+  .signature-app-controls { flex-wrap: wrap; justify-content: flex-end; }
+  .signature-app-language :is(.signature-language-label, .signature-language-chevron) { display: none; }
+  .signature-app-language > button, .signature-app-signin {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .signature-chat { height: calc(100dvh - 141px - env(safe-area-inset-bottom)); }
+}
+
+.signature-caregivers :is(#roadmap, #scripts, #faqs, #toolkits, #simulator, #modules) {
+  scroll-margin-top: 90px;
+}
+.signature-caregivers :is(#roadmap, #scripts, #faqs, #toolkits) > div:first-child {
+  border-color: var(--sakhi-line);
+  border-radius: 24px;
+}
+.signature-caregivers #roadmap > div:first-child,
+.signature-caregivers #toolkits > div:first-child {
+  background: linear-gradient(135deg, var(--sakhi-sage-wash), var(--sakhi-paper) 75%);
+}
+.signature-caregivers #scripts > div:first-child,
+.signature-caregivers #simulator {
+  background: linear-gradient(135deg, #f6e9e8, var(--sakhi-paper) 62%);
+}
+.signature-caregivers :is(#roadmap, #scripts, #faqs, #toolkits, #simulator) h2 {
+  font-size: clamp(25px, 3vw, 38px);
+  font-weight: 500;
+  line-height: 1.12;
 }

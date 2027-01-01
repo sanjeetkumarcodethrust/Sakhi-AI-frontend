@@ -21,10 +21,10 @@ export function Card({
   return (
     <div
       className={[
-        "rounded-3xl border border-peach/60",
+        "signature-panel rounded-3xl border border-peach/60",
         glass
           ? "bg-white/70 backdrop-blur-sm"
-          : "bg-white",
+          : "bg-paper",
         "shadow-soft",
         paddingClasses[padding],
         className,

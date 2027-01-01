@@ -58,7 +58,7 @@ export default function HealthPage({ params }: Props) {
   }, [userId, fetchDashboard, invalidateDashboard]);
 
   return (
-    <div className="min-h-screen bg-blush/10">
+    <div className="signature-health min-h-screen bg-blush/10">
       <div className={loadState === "has-profile" ? "mx-auto max-w-5xl px-4 pb-12" : "mx-auto max-w-2xl px-4 pb-12"}>
         <HealthHeader />
 

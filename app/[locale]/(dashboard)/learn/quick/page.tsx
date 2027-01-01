@@ -57,7 +57,7 @@ export default function QuickLearnPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="signature-detail mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
       <Link 
         href="/learn" 
         className="flex w-fit items-center gap-2 rounded-lg py-2 text-sm font-medium text-slate-500 hover:text-ink"
@@ -65,7 +65,7 @@ export default function QuickLearnPage() {
         <ArrowLeft size={16} /> Back to Learn Home
       </Link>
 
-      <div className="mb-6 border-b border-slate-100 pb-8">
+      <div className="signature-intro-panel mb-2">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-400 to-orange-500 shadow-sm">
             <Zap className="text-white" size={24} />

@@ -17,7 +17,7 @@ export default function DashboardLayout({
       <div className="min-h-screen flex flex-col">
         <AnonymousTrialBanner />
         <AppNav />
-        <main id="main-content" className="flex-1 pb-20 md:pb-0" tabIndex={-1}>
+        <main id="main-content" className="flex-1 pb-20 lg:pb-0" tabIndex={-1}>
           {children}
         </main>
         <AppFooter />

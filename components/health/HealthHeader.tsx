@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/auth-store";
 import {
@@ -14,6 +15,7 @@ import {
 
 export function HealthHeader() {
   const pathname = usePathname();
+  const locale = useLocale();
   const { isAuthenticated, token } = useAuthStore();
 
   const isUserAuthenticated = Boolean(isAuthenticated && token);
@@ -38,7 +40,7 @@ export function HealthHeader() {
   };
 
   return (
-    <header className="mb-6 pt-6 space-y-4">
+    <header className="signature-health-header mb-6 pt-6 space-y-4">
       <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="font-display text-4xl tracking-tight text-ink md:text-5xl">
@@ -52,14 +54,15 @@ export function HealthHeader() {
 
       {/* Nav Tabs for Authenticated Users */}
       {isUserAuthenticated && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none border-b border-peach/40">
+        <nav aria-label="Health Hub" className="flex items-center gap-1.5 overflow-x-auto pb-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href, item.exact);
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={locale === "en" ? item.href : `/${locale}${item.href}`}
+                aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                   active
                     ? "bg-berry text-white shadow-2xs"
@@ -71,7 +74,7 @@ export function HealthHeader() {
               </Link>
             );
           })}
-        </div>
+        </nav>
       )}
     </header>
   );

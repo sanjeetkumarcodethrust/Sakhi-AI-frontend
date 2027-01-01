@@ -109,13 +109,13 @@ export function AppNav() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-peach/60 bg-white/80 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
+    <header className="signature-app-header sticky top-0 z-50 border-b border-peach/60 bg-white/80 backdrop-blur-sm">
+      <div className="signature-app-bar mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 md:gap-4 md:px-8">
         <Link href={getLocalizedHref("/dashboard")} className="flex items-center gap-2">
           <SignatureBrand />
           </Link>
 
-        <nav aria-label="App navigation" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="App navigation" className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
           {NAV_LINKS.map(({ href, label, icon: Icon }) => {
             const locHref = getLocalizedHref(href);
             const path = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, "");
@@ -145,9 +145,9 @@ export function AppNav() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="signature-app-controls flex min-w-0 items-center gap-1.5 sm:gap-3">
           {/* Global Language Selector */}
-          <LanguageSelector />
+          <LanguageSelector className="signature-app-language" />
 
           <div className="relative" ref={notifRef}>
             <button
@@ -196,12 +196,13 @@ export function AppNav() {
 
               <Link
                 href={getLocalizedHref("/login")}
-                className="flex items-center gap-2 rounded-full border border-peach/80 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-berry shadow-2xs hover:bg-blush/30 transition-all"
+                aria-label="Sign in"
+                className="signature-app-signin flex items-center gap-2 rounded-full border border-peach/80 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-berry shadow-2xs hover:bg-blush/30 transition-all"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-berry/10 text-xs font-bold text-berry">
                   <PersonIcon className="h-3.5 w-3.5" />
                 </span>
-                <span>Sign In</span>
+                <span className="hidden sm:inline">Sign In</span>
               </Link>
             </div>
           ) : (

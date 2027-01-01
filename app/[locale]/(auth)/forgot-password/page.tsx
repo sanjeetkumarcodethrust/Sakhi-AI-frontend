@@ -1,10 +1,16 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
+import { SignatureBrand } from "@/components/layout/SignatureBrand";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { authApi } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 
 export default function Recovery() {
+  const locale = useLocale();
+  const prefix = locale === "en" ? "" : `/${locale}`;
   const [token, setToken] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,16 +39,38 @@ export default function Recovery() {
       setMessage(err instanceof Error ? err.message : "Please try again.");
     } finally { setBusy(false); }
   }
-  return <main className="mx-auto max-w-md px-5 py-16">
-    <form className="space-y-6 rounded-3xl border border-peach bg-white p-7 shadow-sm" onSubmit={submit}>
-      <h1 className="font-display text-2xl font-bold text-ink">Reset your password</h1>
-      {!done && <><label className="block font-semibold">{token ? "New password (at least 8 characters)" : "Account email"}
-        <input className="mt-2 w-full rounded-xl border p-3" required name="value" type={token ? "password" : "email"}
-          minLength={token ? 8 : undefined} maxLength={token ? 128 : 254} autoComplete={token ? "new-password" : "email"} />
-      </label>
-      <button disabled={busy} className="w-full rounded-xl bg-berry p-3 text-white">{token ? "Change password" : "Send reset link"}</button></>}
-      <p role="status">{message}</p>
-      <Link className="text-berry underline" href="/login">Back to sign in</Link>
-    </form>
-  </main>;
+  return (
+    <div className="signature-recovery mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      <Link href={prefix || "/"} aria-label="Sakhi home"><SignatureBrand /></Link>
+      <div className="signature-recovery-grid mt-6">
+        <div className="signature-cover signature-recovery-art" aria-hidden="true" />
+        <section className="signature-recovery-panel" aria-labelledby="recovery-title">
+          <h1 id="recovery-title">Reset your password</h1>
+          {!done && (
+            <form className="mt-6 space-y-5" onSubmit={submit}>
+              <p className="text-sm text-ink/75">
+                {token ? "Choose a new password for your Sakhi account." : "Enter your account email to request a password reset link."}
+              </p>
+              <Input
+                label={token ? "New password (at least 8 characters)" : "Account email"}
+                required
+                name="value"
+                type={token ? "password" : "email"}
+                minLength={token ? 8 : undefined}
+                maxLength={token ? 128 : 254}
+                autoComplete={token ? "new-password" : "email"}
+              />
+              <Button type="submit" isLoading={busy} fullWidth>
+                {token ? "Change password" : "Send reset link"}
+              </Button>
+            </form>
+          )}
+          <p className="mt-4 text-sm text-ink/80" role="status">{message}</p>
+          <Link className="mt-4 inline-flex text-sm font-semibold text-berry underline underline-offset-4" href={`${prefix}/login`}>
+            Back to sign in
+          </Link>
+        </section>
+      </div>
+    </div>
+  );
 }

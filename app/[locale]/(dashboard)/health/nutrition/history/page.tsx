@@ -45,13 +45,13 @@ export default function NutritionHistoryPage() {
           <h1 className="text-2xl font-bold text-ink">{t("history.title")}</h1>
           <p className="text-sm text-ink/50 mt-0.5">{t("history.subtitle")}</p>
         </div>
-        <Link href="/health/nutrition" className="text-sm text-peach font-medium hover:underline">
+        <Link href="/health/nutrition" className="text-sm text-berry font-medium hover:underline">
           ← {t("hub.title")}
         </Link>
       </div>
 
       {/* Date range filter */}
-      <div className="flex items-center gap-3 bg-white rounded-2xl border border-peach/20 p-4">
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end bg-paper rounded-2xl border border-peach/20 p-4">
         <div className="flex-1">
           <label className="block text-xs text-ink/50 mb-1">{t("history.from")}</label>
           <input
@@ -75,7 +75,7 @@ export default function NutritionHistoryPage() {
         </div>
         <button
           onClick={handleFilter}
-          className="mt-5 px-4 py-2 bg-peach text-white text-sm rounded-xl font-medium hover:bg-peach/90 transition"
+          className="px-4 py-2 bg-berry text-white text-sm rounded-xl font-medium hover:bg-ink transition"
         >
           {t("history.apply")}
         </button>

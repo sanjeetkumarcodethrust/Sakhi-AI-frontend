@@ -93,7 +93,7 @@ export default function LearningPathPage() {
   const isStarted = progress && progress.progress_percent > 0;
 
   return (
-    <div className="mx-auto flex max-w-[800px] flex-col gap-8 px-4 py-8 md:px-8">
+    <div className="signature-detail mx-auto flex max-w-[800px] flex-col gap-8 px-4 py-8 md:px-8">
       {/* Breadcrumbs */}
       <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
         <Link href="/learn" className="hover:text-ink transition-colors">

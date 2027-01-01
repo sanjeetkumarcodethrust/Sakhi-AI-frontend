@@ -30,7 +30,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-peach/60 bg-white/90 pb-safe pt-2 backdrop-blur-sm md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-peach/60 bg-white/90 pb-safe pt-2 backdrop-blur-sm lg:hidden"
     >
       {TABS.map(({ href, label, icon: Icon }) => {
         const locHref = getLocalizedHref(href);
