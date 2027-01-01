@@ -26,13 +26,13 @@ export function HealthHeader() {
   const localize = (href: string) => (locale === "en" ? href : `/${locale}${href}`);
 
   const navItems = [
-    { href: "/health", label: t("overview"), icon: LayoutDashboard, exact: true },
+    { href: "/health", label: "Overview", icon: LayoutDashboard, exact: true },
     { href: "/health/journal", label: "Journal", icon: Heart, exact: false },
     { href: "/health/tracker", label: "Cycle Tracker", icon: Calendar, exact: false },
-    { href: "/health/symptoms", label: t("symptoms"), icon: Heart, exact: false },
-    { href: "/health/activity", label: t("activity"), icon: Activity, exact: false },
-    { href: "/health/nutrition", label: t("nutrition"), icon: Apple, exact: false },
-    { href: "/health/check-in", label: t("checkIn"), icon: CheckCircle2, exact: false },
+    { href: "/health/symptoms", label: "Symptoms", icon: Heart, exact: false },
+    { href: "/health/activity", label: "Activity", icon: Activity, exact: false },
+    { href: "/health/nutrition", label: "Nutrition", icon: Apple, exact: false },
+    { href: "/health/check-in", label: "Daily Check-in", icon: CheckCircle2, exact: false },
   ];
 
   const isActive = (href: string, exact: boolean) => {
