@@ -95,7 +95,7 @@ export default function HealthPage({ params }: Props) {
 
         {loadState === "has-profile" && dashboardData && (
           <HealthDashboard key={userId} data={dashboardData}>
-            <HealthHistoryAssistant key={userId} initialConsent={dashboardData.profile.ai_health_personalization_enabled === true} />
+            {dashboardData.profile.mode === "adult" && <HealthHistoryAssistant key={userId} initialConsent={dashboardData.profile.ai_health_personalization_enabled === true} />}
           </HealthDashboard>
         )}
 

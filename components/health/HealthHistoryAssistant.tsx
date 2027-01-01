@@ -1,5 +1,7 @@
 "use client";
 
+import { HealthInsights } from "./HealthInsights";
+import { useLocale } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { request, healthApi } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
@@ -16,6 +18,7 @@ type Topic = keyof typeof topics;
 type Answer = { answer: string; start: string; end: string; records_used: number; truncated: boolean };
 
 export function HealthHistoryAssistant({ initialConsent }: { initialConsent: boolean }) {
+  const hi = useLocale() === "hi";
   const [consent, setConsent] = useState(initialConsent);
   const [topic, setTopic] = useState<Topic>("cycle");
   const [days, setDays] = useState(30);
@@ -58,18 +61,19 @@ export function HealthHistoryAssistant({ initialConsent }: { initialConsent: boo
 
   return (
     <section aria-label="Ask about your health history" className="signature-history my-6 space-y-4 rounded-3xl border border-peach bg-white p-5">
-      <h2 className="font-display text-xl font-bold text-ink">Ask about your health history</h2>
-      <p className="text-sm text-ink/70">Choose a category and time range to ask about your logged data. These questions stay separate from your general chat history.</p>
+      <h2 className="font-display text-xl font-bold text-ink">{hi ? "आपकी रिपोर्ट और स्वास्थ्य के सवाल" : "Personal insights & health history"}</h2>
+      <p className="text-sm text-ink/70">{hi ? "अपनी प्राथमिकताओं और रिकॉर्ड से सुझाव पाएँ या सवाल पूछें। यह सामान्य चैट से अलग है।" : "Get suggestions based on your setup and logs, or ask a question. This stays separate from General Chat."}</p>
       {!consent ? (
         <>
-          <p className="text-sm text-ink/70">AI personalization shares selected health records with Sakhi’s AI provider to answer your question.</p>
+          <p className="text-sm text-ink/70">{hi ? "रिपोर्ट माँगने पर चुने आँकड़े और सवाल पूछने पर संबंधित रिकॉर्ड सखी की AI सेवा से साझा होते हैं।" : "Sakhi shares selected statistics with its AI provider for insights, or relevant health records when you ask a question."}</p>
           <button type="button" disabled={busy} className="font-semibold text-berry underline" onClick={() => void run(async (token) => {
             await healthApi.updatePermissions({ ai_health_personalization_enabled: true }, token);
             setConsent(true);
-          })}>Enable AI personalization</button>
+          })}>{hi ? "AI सुझाव चालू करें" : "Enable AI personalization"}</button>
         </>
       ) : (
         <>
+          <HealthInsights />
           <form className="space-y-3" onSubmit={ask}>
             <div className="flex flex-wrap gap-4">
               <label className="text-sm">Category
@@ -100,7 +104,7 @@ export function HealthHistoryAssistant({ initialConsent }: { initialConsent: boo
             setAnswer(null);
             setQuestion("");
             setConsent(false);
-          })}>Disable AI personalization</button>
+          })}>{hi ? "AI सुझाव बंद करें" : "Disable AI personalization"}</button>
         </>
       )}
       {error && <p role="alert" className="text-sm text-berry">{error}</p>}
