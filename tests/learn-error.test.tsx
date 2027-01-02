@@ -11,6 +11,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/hi/learn",
 }));
 
+vi.mock("@/components/learning/Practice", () => ({
+  Practice: () => null,
+}));
 vi.mock("@/components/learning/sidebar/LearnSidebar", () => ({
   LearnSidebar: () => <div data-testid="learn-sidebar" />,
 }));
@@ -55,6 +58,7 @@ describe("LearnPage server error handling", () => {
     );
 
     const alert = await screen.findByRole("alert");
+    expect(feedSpy).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ language: "hi" }));
     expect(alert).toHaveTextContent("शिक्षण सामग्री लोड नहीं हो सकी");
     expect(screen.queryByText("No learning content found for this selection.")).not.toBeInTheDocument();
     expect(errorSpy).not.toHaveBeenCalled();

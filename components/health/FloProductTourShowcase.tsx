@@ -59,7 +59,7 @@ export function FloProductTourShowcase() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleStartAnonymous}
@@ -133,7 +133,7 @@ export function FloProductTourShowcase() {
             </div>
 
             {/* Proof Points */}
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-peach/40">
+            <div className="grid grid-cols-3 gap-2 border-t border-peach/40 pt-6 sm:gap-4">
               <div>
                 <p className="font-display text-xl font-bold text-berry">100k+</p>
                 <p className="text-xs text-ink/65">Women empowered</p>
@@ -318,7 +318,7 @@ export function FloProductTourShowcase() {
                   <span>Cycle Rhythm Forecast</span>
                   <span className="text-berry">Phase 2: Follicular</span>
                 </div>
-                <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                <div className="grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-4">
                   <div className="rounded-xl bg-white p-2.5 border border-peach/30">
                     <p className="text-[10px] text-ink/50 uppercase">Menstruation</p>
                     <p className="font-bold text-rose-600 mt-1">Days 1–5</p>

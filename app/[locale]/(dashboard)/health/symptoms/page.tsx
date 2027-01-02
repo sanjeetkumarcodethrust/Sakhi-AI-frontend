@@ -2,16 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { wellnessApi, SymptomLogResponse } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import {
+  HealthProfileRequiredCard,
+  isHealthProfileRequiredError,
+} from "@/components/health/HealthProfileRequiredCard";
 
 export default function SymptomsHistoryPage() {
   const router = useRouter();
+  const locale = useLocale();
+  const checkInHref = locale === "en" ? "/health/check-in" : `/${locale}/health/check-in`;
   const t = useTranslations("Wellness.history");
   const ts = useTranslations("Wellness.symptoms");
   const tsev = useTranslations("Wellness.severity");
-  const tCommon = useTranslations("Common");
   const tCheckin = useTranslations("Wellness.checkin");
   
   const token = useAuthStore(s => s.token);
@@ -20,7 +27,7 @@ export default function SymptomsHistoryPage() {
   const [retry, setRetry] = useState(0);
   const [symptoms, setSymptoms] = useState<SymptomLogResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     let active = true;
@@ -29,12 +36,12 @@ export default function SymptomsHistoryPage() {
     setDeleteError("");
     setLoading(!!token);
     if (!token) {
-      setError("Sign in to view symptom history.");
+      setError(new Error("Sign in to view symptom history."));
       return;
     }
     void wellnessApi.listSymptoms(token, 50, 0)
       .then(items => { if (active) setSymptoms(items); })
-      .catch(err => { if (active) setError(err instanceof Error ? err.message : "Unable to load symptom history."); })
+      .catch(err => { if (active) setError(err); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [token, retry]);
@@ -55,41 +62,43 @@ export default function SymptomsHistoryPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-berry"></div>
+      <div className="flex flex-1 items-center justify-center py-16">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-berry/30 border-t-berry" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+    <div className="flex flex-1 flex-col gap-6 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <header>
-        <button
-          onClick={() => router.back()}
-          className="text-sm font-medium text-ink/60 hover:text-berry mb-4 flex items-center gap-1"
-        >
-          ← {tCommon("back")}
-        </button>
-        <h1 className="text-3xl font-bold text-ink">{t("title")}</h1>
-        <p className="text-ink/70 mt-2">{t("subtitle")}</p>
+        <h1 className="font-display text-2xl font-bold text-[#36212B] md:text-3xl">{t("title")}</h1>
+        <p className="mt-1 text-sm text-[#36212B]/70 md:text-base">{t("subtitle")}</p>
       </header>
 
-      {deleteError && <p role="alert">{deleteError}</p>}
-      {error ? (
-        <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200">
-          <p role="alert">{error}</p>
-          {token && <button className="underline" onClick={() => setRetry(value => value + 1)}>Retry</button>}
-        </div>
+      {deleteError && <p role="alert" className="text-sm text-red-700">{deleteError}</p>}
+      {isHealthProfileRequiredError(error) ? (
+        <HealthProfileRequiredCard section="symptoms and mood" />
+      ) : error ? (
+        <Card padding="md" className="flex flex-col items-start gap-4 border-red-200 bg-red-50 text-red-700">
+          <p role="alert" className="text-sm">{error instanceof Error ? error.message : "Unable to load symptom history."}</p>
+          {token && (
+            <Button type="button" variant="secondary" size="sm" onClick={() => setRetry(value => value + 1)}>
+              Retry
+            </Button>
+          )}
+        </Card>
       ) : symptoms.length === 0 ? (
-        <div className="bg-sand/30 p-8 rounded-2xl border border-peach/30 text-center">
-          <p className="text-ink/70">{t("noData")}</p>
-          <button
-            onClick={() => router.push("/health/check-in")}
-            className="mt-4 px-6 py-2 bg-berry text-white rounded-lg font-medium hover:bg-berry/90 transition-colors"
+        <Card padding="lg" className="text-center">
+          <p className="text-ink/75">{t("noData")}</p>
+          <Button
+            type="button"
+            variant="primary"
+            className="mt-4"
+            onClick={() => router.push(checkInHref)}
           >
             {tCheckin("title")}
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <div className="space-y-4">
           {symptoms.map((log) => (
