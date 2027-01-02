@@ -6,7 +6,6 @@ import { request } from "@/lib/api";
 import { localDate } from "@/lib/local-date";
 import { WearableReading } from "@/components/health/WearableReading";
 import { hubPlan, type HubPreferences } from "@/components/health/PersonalHealthTrack";
-import { HealthHeader } from "@/components/health/HealthHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
@@ -204,7 +203,6 @@ export default function JournalPage() {
   const visibleHistory = data.entries.filter(item => kindOptions.includes(item.kind) && (showAllHistory || preferredKinds.includes(item.kind) || quickKinds.includes(item.kind) || item.kind === kind));
   return (
     <div className="signature-journal">
-      <HealthHeader />
       <div className="signature-intro-panel mb-5">
         <p className="signature-personal-track-eyebrow">{data.setup?.goal ?? "Your health, your pace"}</p>
         <h2 className="text-3xl">{copy.title}</h2>
