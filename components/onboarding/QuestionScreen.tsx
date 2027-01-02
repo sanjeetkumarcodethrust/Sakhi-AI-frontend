@@ -1,3 +1,4 @@
+import { shiftDate } from "./pregnancy";
 import { ArrowRight, Check } from "lucide-react";
 import { localDate } from "@/lib/local-date";
 import { tracks, type Answers, type Question, type Track } from "./tracks";
@@ -33,7 +34,7 @@ export function QuestionScreen({track, question, answers, onChange, next}: {
         </button>)}
       </div>}
       {input && <input aria-label={title} type={input} value={value} onChange={event => onChange(event.target.value)}
-        min={id === "due" ? localDate(new Date(Date.now() - 14 * 86400000)) : range?.[0]} max={input === "date" ? id === "due" ? localDate(new Date(Date.now() + 280 * 86400000)) : localDate() : range?.[1]}
+        min={id === "due" ? shiftDate(localDate(), -14) : track === "pregnancy" && id === "start" ? shiftDate(localDate(), -294) : range?.[0]} max={input === "date" ? id === "due" ? shiftDate(localDate(), 280) : localDate() : range?.[1]}
         step={id === "height" || id === "weight" ? "0.1" : undefined} />}
       <div className="track-actions">
         <button type="button" onClick={() => {onChange(""); next();}}>Skip</button>

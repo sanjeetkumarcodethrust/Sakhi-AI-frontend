@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useLocale, useTranslations, useFormatter } from "next-intl";
 import { localDate } from "@/lib/local-date";
-import { cycleApi, type MenstrualCycleResponse, type PeriodLogResponse } from "@/lib/api";
+import { cycleApi, wellnessApi, type MenstrualCycleResponse, type PeriodLogResponse } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -26,6 +26,8 @@ export default function CycleHistoryPage() {
   const [editing, setEditing] = useState<PeriodLogResponse | null>(null);
   const [mutationError, setMutationError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportStatus, setReportStatus] = useState("");
   const [cycles, setCycles] = useState<MenstrualCycleResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -58,6 +60,76 @@ export default function CycleHistoryPage() {
       setMutationError(err instanceof Error ? err.message : "Could not update period.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function downloadSummary() {
+    if (!token || reporting) return;
+    setReporting(true);
+    setReportStatus("");
+    try {
+      const recentCycles = cycles.filter(cycle => cycle.is_complete).slice(0, 6);
+      const fallbackStart = new Date();
+      fallbackStart.setDate(fallbackStart.getDate() - 90);
+      const symptomStart = recentCycles.at(-1)?.cycle_start_date ?? localDate(fallbackStart);
+      const symptomLogs = [] as Awaited<ReturnType<typeof wellnessApi.listSymptoms>>;
+      let offset = 0;
+      let symptomHistoryAvailable = true;
+      let reachedSymptomStart = false;
+      try {
+        while (offset < 5000) {
+          const batch = await wellnessApi.listSymptoms(token, 100, offset);
+          symptomLogs.push(...batch.filter(item => item.start_date >= symptomStart));
+          const reachedOlderHistory = batch.length > 0 && batch[batch.length - 1].start_date < symptomStart;
+          if (batch.length < 100 || reachedOlderHistory) { reachedSymptomStart = true; break; }
+          offset += batch.length;
+        }
+      } catch {
+        symptomHistoryAvailable = false;
+      }
+      const symptomHistoryTruncated = symptomHistoryAvailable && !reachedSymptomStart && offset >= 5000;
+      const groupedSymptoms = new Map<string, { count: number; severities: Map<string, number> }>();
+      for (const item of symptomLogs) {
+        const group = groupedSymptoms.get(item.symptom_code) ?? { count: 0, severities: new Map<string, number>() };
+        group.count += 1;
+        group.severities.set(item.severity, (group.severities.get(item.severity) ?? 0) + 1);
+        groupedSymptoms.set(item.symptom_code, group);
+      }
+      const topSymptoms = [...groupedSymptoms.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 5);
+      const lines = [
+        "Sakhi cycle history summary",
+        `Created: ${localDate()}`,
+        "Personal tracking data for discussion with a healthcare professional. This summary is not a diagnosis or clinical advice.",
+        "",
+        "Recent complete cycles",
+        "Cycle start | Cycle end | Length (days) | Period duration (days)",
+        ...recentCycles.map(cycle => [cycle.cycle_start_date, cycle.cycle_end_date ?? "Not logged", cycle.cycle_length_days ?? "Not available", cycle.period_duration_days ?? "Not available"].join(" | ")),
+        "",
+        "Recent period logs",
+        "Start date | End date | Flow",
+        ...periods.slice(0, 6).map(period => [period.start_date, period.end_date ?? "Not logged", period.flow.toLowerCase()].join(" | ")),
+        "",
+        `Symptoms logged since ${symptomStart}`,
+        ...(symptomHistoryAvailable
+          ? topSymptoms.length
+            ? [`${symptomHistoryTruncated ? "Top five in the retrieved portion" : "Top five by log count"} | Count | Severity counts`, ...topSymptoms.map(([code, group]) => `${code} | ${group.count} | ${[...group.severities.entries()].map(([severity, count]) => `${severity.toLowerCase()}: ${count}`).join(", ")}`), "Free-text symptom notes are not included."]
+            : ["No symptom logs found in this period."]
+          : ["Symptom history could not be loaded; this file contains cycle and period history only."]),
+      ];
+      if (useAuthStore.getState().token !== token) return;
+      const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `sakhi-cycle-summary-${localDate()}.txt`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setReportStatus(!symptomHistoryAvailable ? "Summary downloaded, but symptom history could not be loaded." : symptomHistoryTruncated ? "Summary downloaded; symptom counts are based on the latest retrieved logs." : "Summary downloaded with cycle, period, and symptom counts.");
+    } catch {
+      setReportStatus("Could not prepare the summary. Please try again.");
+    } finally {
+      setReporting(false);
     }
   }
 
@@ -100,6 +172,8 @@ export default function CycleHistoryPage() {
           </Button>
         </Card>
       ) : null}
+      <Button onClick={() => void downloadSummary()} variant="secondary" size="sm" disabled={reporting || !!error}>{reporting ? "Preparing…" : "Download summary"}</Button>
+      {reportStatus && <p role="status">{reportStatus}</p>}
       {!error && <section className="mb-8 space-y-3" aria-label="Period logs">
         <h2 className="font-semibold">Period logs</h2>
         {mutationError && <p role="alert">{mutationError}</p>}

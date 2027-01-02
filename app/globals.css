@@ -434,6 +434,79 @@ footer.signature-footer a:hover { color: #F1C98E; }
   }
 }
 
+/* Questionnaire evaluation and personalized health track surfaces. */
+.signature-assessment {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e8d8ce;
+  border-radius: 24px;
+  padding: clamp(18px, 3.5vw, 30px);
+  background: linear-gradient(125deg, #fbf3ea 0%, #fffdf9 48%, #edf1eb 100%);
+  box-shadow: 0 15px 38px rgba(52, 39, 43, .07);
+}
+.signature-assessment::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -95px;
+  top: -100px;
+  border-radius: 50%;
+  border: 1px solid #b88d7350;
+  box-shadow: 0 0 0 18px #b88d7310, 0 0 0 38px #b88d7308;
+  pointer-events: none;
+}
+.signature-assessment-topline { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+.signature-assessment-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: #4c2b3c; color: #f4d7a9; }
+.signature-assessment-kicker { color: #8a6e66; font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+.signature-assessment h2 { margin-top: 2px; color: #36272d; font: 500 clamp(21px, 3vw, 28px)/1.1 var(--font-display); letter-spacing: -.03em; }
+.signature-assessment-summary { max-width: 690px; margin-top: 14px; color: #77696a; font-size: 13px; line-height: 1.65; }
+.signature-assessment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.signature-assessment-grid article { min-width: 0; border: 1px solid #e7dcd4; border-radius: 17px; padding: 15px; background: #fffefa; }
+.signature-assessment-grid article > span { color: #8a6e66; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.signature-assessment-grid article p { margin-top: 8px; color: #41343a; font-size: 13px; line-height: 1.55; }
+.signature-assessment-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.signature-assessment-chips span { border: 1px solid #e4d4c8; border-radius: 999px; padding: 5px 9px; color: #6c4a4e; background: #f8f0e9; font-size: 10px; }
+.signature-assessment-footnote { margin-top: 14px; color: #827679; font-size: 11px; line-height: 1.5; }
+
+.signature-personal-track { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(205px, .65fr); overflow: hidden; border: 1px solid #e6d8ce; border-radius: 26px; background: linear-gradient(120deg, #f6ebe3 0%, #fffdf9 68%, #eff2eb 100%); box-shadow: 0 14px 36px rgba(52, 39, 43, .065); }
+.signature-personal-track-main { min-width: 0; padding: clamp(19px, 3vw, 29px); }
+.signature-personal-track-heading { display: flex; align-items: center; gap: 13px; }
+.signature-personal-track-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 15px; color: #f5d9ad; background: #4c2b3c; }
+.signature-personal-track-eyebrow, .signature-personal-track-side-label { color: #806b6c; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.signature-personal-track h2 { margin-top: 3px; color: #35272d; font: 500 clamp(22px, 3vw, 31px)/1.08 var(--font-display); letter-spacing: -.035em; }
+.signature-personal-track-detail { max-width: 620px; margin-top: 15px; color: #716567; font-size: 13px; line-height: 1.65; }
+.signature-personal-track-focus { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+.signature-personal-track-focus span { border: 1px solid #e7d8cc; border-radius: 999px; padding: 6px 10px; color: #65454b; background: #fffaf4; font-size: 11px; }
+.signature-personal-track-action { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; margin-top: 17px; border-radius: 999px; padding: 0 17px; color: white; background: #4c2b3c; font-size: 12px; font-weight: 700; }
+.signature-personal-track-action:hover { background: #63394e; }
+.signature-personal-track-side { display: flex; flex-direction: column; justify-content: center; border-left: 1px solid #e5d8ce; padding: 20px 22px; background: #ffffff8c; }
+.signature-personal-track-side strong { margin-top: 8px; color: #4c2b3c; font: 500 28px/.95 var(--font-display); }
+.signature-personal-track-side > span:not(.signature-personal-track-side-label) { margin-top: 4px; color: #786d6e; font-size: 11px; }
+.signature-personal-track-side p { margin-top: 10px; color: #867a7a; font-size: 10px; line-height: 1.5; }
+.signature-personal-track-rule { height: 1px; margin: 14px 0 2px; background: #e8ddd6; }
+.signature-learning-spotlight { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; border: 1px solid #e6d8ce; border-radius: 24px; padding: 18px 20px; background: linear-gradient(105deg, #fffaf1 0%, #f7eee8 100%); }
+.signature-learning-spotlight-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 15px; color: #f6dfba; background: #4c2b3c; }
+.signature-learning-spotlight h2 { margin-top: 4px; color: #35272d; font: 500 clamp(18px, 2.2vw, 24px)/1.16 var(--font-display); letter-spacing: -.025em; }
+.signature-learning-spotlight-body > p:not(.signature-personal-track-eyebrow) { max-width: 680px; margin-top: 6px; color: #716567; font-size: 12px; line-height: 1.55; }
+.signature-learning-spotlight-meta { display: flex; align-items: center; gap: 12px; margin-top: 9px; color: #806b6c; font-size: 10px; text-transform: capitalize; }
+.signature-learning-spotlight-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.signature-learning-spotlight-link { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; border: 1px solid #d8c4b9; border-radius: 999px; padding: 0 15px; color: #4c2b3c; background: #fffdfa; font-size: 12px; font-weight: 700; }
+.signature-learning-spotlight-link:hover { color: white; background: #4c2b3c; }
+.signature-learning-spotlight-library { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 14px; margin-top: -7px; }
+.signature-learning-spotlight-library a { color: #755361; font-size: 10px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .signature-assessment-grid { grid-template-columns: minmax(0, 1fr); }
+  .signature-personal-track { grid-template-columns: minmax(0, 1fr); }
+  .signature-learning-spotlight { grid-template-columns: auto minmax(0, 1fr); }
+  .signature-learning-spotlight-link { grid-column: 2; justify-self: start; }
+  .signature-learning-spotlight-library { grid-column: 1 / -1; }
+  .signature-personal-track-side { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 7px 10px; border-top: 1px solid #e5d8ce; border-left: 0; padding: 15px 19px; }
+  .signature-personal-track-side-label, .signature-personal-track-side p, .signature-personal-track-rule { display: none; }
+  .signature-personal-track-side strong { margin: 0; font-size: 22px; }
+  .signature-personal-track-side > span:not(.signature-personal-track-side-label) { margin: 0; }
+}
+
 @media (min-width: 768px) and (max-width: 1023px) {
   .signature-chat { height: calc(100dvh - 141px - env(safe-area-inset-bottom)); }
 }
@@ -581,6 +654,22 @@ footer.signature-footer a:hover { color: #F1C98E; }
 }
 .signature-journal .signature-panel { min-width: 0; overflow-wrap: anywhere; }
 .signature-journal progress { height: 12px; }
+.signature-intimacy-choice { min-height: 42px; border: 1px solid #e7d8cc; border-radius: 13px; padding: 9px 12px; color: #65454b; background: #fffaf4; text-align: left; font-size: 12px; }
+.signature-intimacy-choice[aria-pressed="true"] { border-color: #4c2b3c; color: white; background: #4c2b3c; }
+.signature-quick-log { display: flex; align-items: center; gap: 8px; overflow-x: auto; margin: 0 0 18px; padding: 2px 1px 8px; }
+.signature-quick-log > span { flex: none; margin-right: 4px; color: #806b6c; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.signature-quick-log button { flex: none; min-height: 39px; border: 1px solid #e7d8cc; border-radius: 999px; padding: 0 14px; color: #65454b; background: #fffaf4; font-size: 12px; font-weight: 650; transition: .18s ease; }
+.signature-quick-log button:hover, .signature-quick-log button[aria-pressed="true"] { border-color: #4c2b3c; color: white; background: #4c2b3c; }
+.signature-tracker-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }
+.signature-tracker-tile { min-width: 0; border: 1px solid #e8dcd3; border-radius: 19px; padding: 13px 14px; text-align: left; background: #fffdf9; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.signature-tracker-tile:hover, .signature-tracker-tile[aria-pressed="true"] { transform: translateY(-2px); border-color: #9e7580; box-shadow: 0 8px 24px #4c2b3c12; }
+.signature-tracker-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; color: #786b6b; font-size: 10px; line-height: 1.3; }
+.signature-tracker-tile-top span:first-child { color: #4c2b3c; font-weight: 750; }
+.signature-tracker-tile-top span:last-child { flex: none; color: #927d79; font-size: 9px; }
+.signature-tracker-tile strong { display: block; overflow: hidden; margin-top: 13px; color: #34272b; font: 500 19px/1.15 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+.signature-tracker-tile small { display: block; overflow: hidden; margin-top: 5px; color: #827576; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .signature-tracker-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 390px) { .signature-tracker-tile { padding: 11px; } .signature-tracker-tile-top { flex-direction: column; gap: 3px; } }
 
 .track-setup { background: linear-gradient(155deg,#fff9ee,#f8e9ef 60%,#f4edf8); }
 .track-setup .signature-questionnaire { background: #fffefa; border: none; }

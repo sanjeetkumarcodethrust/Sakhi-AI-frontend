@@ -1,5 +1,6 @@
 "use client";
 
+import { Practice } from "@/components/learning/Practice";
 import { useEffect, useState, useCallback } from "react";
 import { learningApi, type LearningContent } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
@@ -18,12 +19,12 @@ export default function QuickLearnPage() {
   const [loadingMore, setLoadingMore] = useState(false);
 
   const fetchContent = useCallback(async (pageNum: number, isLoadMore = false) => {
-    if (!token) return;
+
     if (isLoadMore) setLoadingMore(true);
     else setLoading(true);
 
     try {
-      const res = await learningApi.getFeed(token, {
+      const res = await learningApi.getFeed(token || "", {
         is_short_form: true,
         page: pageNum,
       });
@@ -52,10 +53,6 @@ export default function QuickLearnPage() {
     fetchContent(1, false);
   }, [fetchContent]);
 
-  if (!token) {
-    return <div className="text-center py-10">Please log in to view Quick Learn.</div>;
-  }
-
   return (
     <div className="signature-detail mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-8">
       <Link 
@@ -77,13 +74,14 @@ export default function QuickLearnPage() {
         </div>
       </div>
 
+      <Practice />
       {loading ? (
         <div className="flex h-64 items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
         </div>
       ) : data.length === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 text-center">
-          <p className="text-lg font-semibold text-slate-700">No quick learn content found.</p>
+          <p className="text-lg font-semibold text-slate-700">No additional articles yet.</p>
           <p className="mt-1 text-sm text-slate-500">Check back later for more short-form content.</p>
         </div>
       ) : (
