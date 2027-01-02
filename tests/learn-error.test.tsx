@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import messages from "@/messages/hi.json";
 import LearnPage from "@/app/[locale]/(dashboard)/learn/page";
 import { learningApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-config";
@@ -52,7 +53,7 @@ describe("LearnPage server error handling", () => {
       });
 
     render(
-      <NextIntlClientProvider locale="hi" messages={{}}>
+      <NextIntlClientProvider locale="hi" messages={messages}>
         <LearnPage />
       </NextIntlClientProvider>
     );
