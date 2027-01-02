@@ -56,7 +56,7 @@ export function LearnSidebar({ className = "" }: LearnSidebarProps) {
   const navItems = [
     { href: `/${locale}/learn`, label: tr("forYou"), icon: Home },
     { href: `/${locale}/learn/progress`, label: tr("progress"), icon: BarChart2 },
-    { href: `/${locale}/learn/bookmarks`, label: tr("saved"), icon: Bookmark },
+    { href: `/${locale}/learn/progress#saved`, label: tr("saved"), icon: Bookmark },
   ];
 
   return (
@@ -70,7 +70,8 @@ export function LearnSidebar({ className = "" }: LearnSidebarProps) {
       </p>
       {navItems.map(({ href, label, icon: Icon }) => {
         const current = pathname.startsWith("/learn") ? `/${locale}${pathname}` : pathname;
-        const active = current === href || (href !== `/${locale}/learn` && current.startsWith(href));
+        const route = href.split("#")[0];
+        const active = current === route || (route !== `/${locale}/learn` && current.startsWith(route + "/"));
         return (
           <Link
             key={href}

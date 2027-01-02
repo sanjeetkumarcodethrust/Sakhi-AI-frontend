@@ -25,14 +25,15 @@ export function HealthHeader() {
   const isSubpage = cleanPath !== "/health" && cleanPath.startsWith("/health/");
   const localize = (href: string) => (locale === "en" ? href : `/${locale}${href}`);
 
+  const hi = locale === "hi";
   const navItems = [
-    { href: "/health", label: "Overview", icon: LayoutDashboard, exact: true },
-    { href: "/health/journal", label: "Journal", icon: Heart, exact: false },
-    { href: "/health/tracker", label: "Cycle Tracker", icon: Calendar, exact: false },
-    { href: "/health/symptoms", label: "Symptoms", icon: Heart, exact: false },
-    { href: "/health/activity", label: "Activity", icon: Activity, exact: false },
-    { href: "/health/nutrition", label: "Nutrition", icon: Apple, exact: false },
-    { href: "/health/check-in", label: "Daily Check-in", icon: CheckCircle2, exact: false },
+    { href: "/health", label: hi ? "आज" : "Overview", icon: LayoutDashboard, exact: true },
+    { href: "/health/journal", label: hi ? "मेरे ट्रैकर" : "My trackers", icon: Heart, exact: false },
+    { href: "/health/tracker", label: hi ? "माहवारी कैलेंडर" : "Cycle & calendar", icon: Calendar, exact: false },
+    { href: "/health/symptoms", label: hi ? "लक्षण" : "Symptoms", icon: Heart, exact: false },
+    { href: "/health/activity", label: hi ? "गतिविधि" : "Activity", icon: Activity, exact: false },
+    { href: "/health/nutrition", label: hi ? "पोषण" : "Nutrition", icon: Apple, exact: false },
+    { href: "/health/check-in", label: hi ? "चेक-इन" : "Daily Check-in", icon: CheckCircle2, exact: false },
   ];
 
   const isActive = (href: string, exact: boolean) => {
@@ -63,9 +64,7 @@ export function HealthHeader() {
           <h1 className="font-display text-4xl tracking-tight text-ink md:text-5xl">
             {t("title")}
           </h1>
-          <p className="text-ink/70 text-xs sm:text-sm">
-            Your cycle, check-ins and daily habits.
-          </p>
+
         </div>
       </div>
 

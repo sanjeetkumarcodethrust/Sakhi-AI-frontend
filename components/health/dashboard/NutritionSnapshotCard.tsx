@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { NutritionFacts } from "@/lib/api";
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function NutritionSnapshotCard({ total, foodsCount, loading }: Props) {
+  const locale = useLocale();
   const t = useTranslations("Nutrition");
 
   if (loading) {
@@ -25,20 +27,20 @@ export function NutritionSnapshotCard({ total, foodsCount, loading }: Props) {
   const isEmpty = !total || foodsCount === 0;
 
   return (
-    <Link href="/health/nutrition" className="block group">
+    <Link href={(locale === "en" ? "" : "/" + locale) + "/health/nutrition"} className="block group">
       <div className="rounded-2xl border border-peach/20 bg-white hover:border-peach/40 hover:shadow-md transition-all p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">🥗</span>
             <h3 className="text-sm font-semibold text-ink">{t("snapshot.title")}</h3>
           </div>
-          <span className="text-xs text-peach group-hover:underline">{t("actions.viewAll")} →</span>
+          <span className="text-xs text-berry group-hover:underline">{t("actions.viewAll")} →</span>
         </div>
 
         {isEmpty ? (
           <p className="text-xs text-ink/50">{t("snapshot.empty")}</p>
         ) : (
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div>
               <span className="text-2xl font-bold text-ink">{Math.round(total!.calories)}</span>
               <span className="text-xs text-ink/50 ml-1">kcal</span>

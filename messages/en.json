@@ -533,6 +533,7 @@
     "anonymousButton": "Learn Anonymously 🛡️",
     "login": "Sign In",
     "evidence": "EVIDENCE-BASED MODULES",
+    "defaultSort": "Sort by: Default",
     "recommended": "Sort by: Recommended for you",
     "newest": "Sort by: Most Recent",
     "duration": "Sort by: Quick Reads",

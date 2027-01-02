@@ -1,5 +1,6 @@
 "use client";
 
+import { Practice } from "@/components/learning/Practice";
 import Link from "next/link";
 import { useEffect, useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
@@ -49,6 +50,19 @@ function LearnPageContent() {
   const searchQuery = searchParams?.get("search") || "";
   const typeFilter = searchParams?.get("type") || "";
   const feedLanguage = locale === "hi" || searchParams?.get("language") ? locale : undefined;
+
+  const language = locale;
+  const [ranked, setRanked] = useState<LearningContent[]>([]);
+  useEffect(() => {
+    let current = true;
+    setRanked([]);
+    if (token && sortBy === "recommended" && !searchQuery && !typeFilter) {
+      learningApi.getRecommendations(token, 12, false, language).then(res => {
+        if (current) setRanked(res.items.map(row => row.content).filter(item => item.language === language));
+      }).catch(() => {}); // Keep browsing available when ranking is offline.
+    }
+    return () => { current = false; };
+  }, [token, sortBy, language, searchQuery, typeFilter]);
 
   const fetchContent = useCallback(async (pageNum: number, isLoadMore = false) => {
     if (isLoadMore) setLoadingMore(true);
@@ -101,6 +115,10 @@ function LearnPageContent() {
 
   // Client-side sorting on loaded items: ALWAYS display user's selected language first (e.g. Hindi first)
   const sortedData = useMemo(() => {
+    if (sortBy === "recommended" && !searchQuery && !typeFilter && ranked.length) {
+      const ids = new Set(ranked.map(item => item.id));
+      return [...ranked, ...data.filter(item => !ids.has(item.id))];
+    }
     const items = [...data];
     const targetLang = (locale || "en").toLowerCase();
 
@@ -125,7 +143,7 @@ function LearnPageContent() {
       }
       return 0;
     });
-  }, [data, sortBy, locale]);
+  }, [data, sortBy, locale, ranked, searchQuery, typeFilter]);
 
   const isSearchingOrFiltering = !!searchQuery || !!typeFilter;
 
@@ -149,6 +167,7 @@ function LearnPageContent() {
         {/* Grounded Health Sanctuary Hero Banner */}
         <LearnHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
         
+        {!typeFilter && <Practice language={language} search={searchQuery} />}
         {!isSearchingOrFiltering && (
           <>
             {/* Continue Your Journey & Weekly Rhythm (Dual-card Stitch row) */}
@@ -259,7 +278,7 @@ function LearnPageContent() {
                   onChange={(e) => setSortBy(e.target.value)}
                   className="appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs outline-none transition-all hover:border-slate-300 focus:border-berry focus:ring-1 focus:ring-berry/20"
                 >
-                  <option value="recommended">{tr("recommended")}</option>
+                  <option value="recommended">{tr(ranked.length ? "recommended" : "defaultSort")}</option>
                   <option value="newest">{tr("newest")}</option>
                   <option value="duration">{tr("duration")}</option>
                   <option value="az">{tr("az")}</option>

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { cycleApi, type CurrentCycleResponse, type CycleStatisticsResponse, type MenstrualCycleResponse } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 
@@ -20,10 +21,12 @@ import {
   HealthProfileRequiredCard,
   isHealthProfileRequiredError,
 } from "@/components/health/HealthProfileRequiredCard";
+import { CycleTrendChart } from "./CycleTrendChart";
 
 export function CycleDashboard() {
   const t = useTranslations("CycleTracker");
   const router = useRouter();
+  const locale = useLocale();
   const token = useAuthStore((s) => s.token);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   
@@ -34,6 +37,7 @@ export function CycleDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLogging, setIsLogging] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [periodStartDate, setPeriodStartDate] = useState<string | undefined>();
 
   const fetchData = useCallback(async () => {
     if (!token) return;
@@ -42,7 +46,7 @@ export function CycleDashboard() {
       const [currData, statsData, cyclesData] = await Promise.all([
         cycleApi.getCurrentCycle(token),
         cycleApi.getStatistics(token),
-        cycleApi.listCycles(token, 5),
+        cycleApi.listCycles(token, 7),
       ]);
       setCurrent(currData);
       setStats(statsData);
@@ -99,6 +103,7 @@ export function CycleDashboard() {
         <PeriodLogForm 
           onSubmit={handleLogPeriod}
           onCancel={() => setIsLogging(false)}
+          initialDate={periodStartDate}
         />
       </div>
     );
@@ -111,11 +116,15 @@ export function CycleDashboard() {
   return (
     <div className="flex flex-col gap-8 py-6">
       {/* 1. Primary Focus: Current Cycle */}
-      <CurrentCycleCard 
+      {current.needs_period_review ? (
+        <Link className="rounded-2xl bg-blush p-4 text-berry underline" href={(locale === "en" ? "" : "/" + locale) + "/health/cycle/history"}>
+          {locale === "hi" ? "पीरियड की तारीखें एक-दूसरे से मिल रही हैं। अनुमान के लिए रिकॉर्ड जाँचें।" : "Period dates overlap. Review your history to restore estimates."}
+        </Link>
+      ) : <CurrentCycleCard
         cycleDay={current.current_cycle_day}
         latestStart={current.latest_period_start}
-        onLogPeriod={() => setIsLogging(true)}
-      />
+        onLogPeriod={() => { setPeriodStartDate(undefined); setIsLogging(true); }}
+      />}
 
       {/* 2. Estimates */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -147,13 +156,14 @@ export function CycleDashboard() {
 
       {/* 3. Insufficient Data Notice */}
       {(current.data_quality === "INSUFFICIENT" || current.data_quality === "LIMITED") && (
-        <EmptyState variant={current.data_quality as "INSUFFICIENT" | "LIMITED"} onLogPeriod={() => {}} />
+        <EmptyState variant={current.data_quality as "INSUFFICIENT" | "LIMITED"} onLogPeriod={() => { setPeriodStartDate(undefined); setIsLogging(true); }} />
       )}
 
       {/* 4. Calendar Placeholder */}
-      <CycleCalendar />
+      <CycleCalendar onSaved={fetchData} onLogPeriod={(date) => { setPeriodStartDate(date); setIsLogging(true); }} />
 
       {/* 5. Statistics */}
+      <CycleTrendChart cycles={cycles} />
       {stats && <CycleStatistics stats={stats} />}
 
       {/* 6. History */}
