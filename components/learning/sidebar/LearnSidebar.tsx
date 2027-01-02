@@ -51,7 +51,7 @@ export function LearnSidebar({ className = "" }: LearnSidebarProps) {
   const navItems = [
     { href: "/learn", label: "For You", icon: Home },
     { href: "/learn/progress", label: "My Progress", icon: BarChart2 },
-    { href: "/learn/bookmarks", label: "Saved", icon: Bookmark },
+    { href: "/learn/progress#saved", label: "Saved", icon: Bookmark },
   ];
 
   return (
@@ -64,7 +64,8 @@ export function LearnSidebar({ className = "" }: LearnSidebarProps) {
         LEARN
       </p>
       {navItems.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || (href !== "/learn" && pathname.startsWith(href));
+        const route = href.split("#")[0];
+        const active = pathname === route || (route !== "/learn" && pathname.startsWith(route));
         return (
           <Link
             key={href}

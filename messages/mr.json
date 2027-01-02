@@ -183,7 +183,10 @@
     "symptoms": "लक्षणे आणि मनःस्थिती",
     "insights": "अंतर्दृष्टी",
     "comingSoon": "लवकरच येत आहे",
-    "comingSoonDescription": "आम्ही येथे काहीतरी खास तयार करत आहोत. आरोग्य केंद्र पुढील अद्यतनात उपलब्ध होईल."
+    "comingSoonDescription": "आम्ही येथे काहीतरी खास तयार करत आहोत. आरोग्य केंद्र पुढील अद्यतनात उपलब्ध होईल.",
+    "checkIn": "दैनिक नोंद",
+    "backToHub": "आरोग्य केंद्राकडे परत जा",
+    "sectionsLabel": "आरोग्य केंद्र विभाग"
   },
   "HealthProfile": {
     "loading": "Loading your health profile…",

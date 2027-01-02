@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/Card";
 import { type CycleSnapshot } from "@/lib/api";
@@ -8,10 +9,11 @@ interface Props {
 }
 
 export function CycleSnapshotCard({ cycle, isCycleTrackingEnabled }: Props) {
+  const locale = useLocale();
   const t = useTranslations("Wellness.dashboard");
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return new Date(dateStr + "T12:00:00").toLocaleDateString(locale, { month: "short", day: "numeric" });
   };
 
   if (!isCycleTrackingEnabled) {
@@ -24,7 +26,7 @@ export function CycleSnapshotCard({ cycle, isCycleTrackingEnabled }: Props) {
         <h3 className="font-medium text-ink flex items-center gap-2">
           <span aria-hidden="true">🌸</span> {t("cycleTitle", { fallback: "Cycle" })}
         </h3>
-        <Link href="/health/cycle" className="text-xs text-berry hover:underline font-medium">
+        <Link href={(locale === "en" ? "" : "/" + locale) + "/health/cycle"} className="text-xs text-berry hover:underline font-medium">
           {t("viewCycle", { fallback: "View cycle" })}
         </Link>
       </div>
@@ -32,8 +34,8 @@ export function CycleSnapshotCard({ cycle, isCycleTrackingEnabled }: Props) {
       {cycle.cycle_day ? (
         <div className="flex flex-col gap-3">
           <div className="signature-cycle">
-            <span className="block text-sm text-ink/60 mb-1">{t("cycleDay", { day: "" })}</span>
-            <span className="text-3xl font-semibold text-berry">Day {cycle.cycle_day}</span>
+
+            <span className="text-3xl font-semibold text-berry">{t("cycleDay", {day: cycle.cycle_day})}</span>
           </div>
 
           {(cycle.next_period || cycle.ovulation) && (
@@ -66,7 +68,7 @@ export function CycleSnapshotCard({ cycle, isCycleTrackingEnabled }: Props) {
       ) : (
         <div className="bg-blush/10 rounded-xl p-4 border border-blush/20 text-center">
           <p className="text-sm text-ink/60 mb-2">No active cycle detected.</p>
-          <Link href="/health/cycle" className="text-sm text-berry font-medium hover:underline">
+          <Link href={(locale === "en" ? "" : "/" + locale) + "/health/cycle"} className="text-sm text-berry font-medium hover:underline">
             Log your period to start tracking
           </Link>
         </div>

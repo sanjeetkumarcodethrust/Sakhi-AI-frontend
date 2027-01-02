@@ -278,6 +278,7 @@ export const learnApi = {
     }),
 };
 export interface CurrentCycleResponse {
+  needs_period_review?: boolean;
   current_cycle_day?: number;
   latest_period_start?: string;
   data_quality: string;
@@ -322,9 +323,30 @@ export interface MenstrualCycleResponse {
   updated_at: string;
 }
 
+export interface CycleCalendarDay {
+  period_id?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
+  symptom_codes?: string[];
+  date: string;
+  is_period_day: boolean;
+  is_today: boolean;
+  is_estimated_period: boolean;
+  is_estimated_ovulation: boolean;
+  is_estimated_fertile: boolean;
+  flow?: string | null;
+  aria_label: string;
+}
+
+export interface CycleCalendarResponse {
+  year: number;
+  month: number;
+  days: CycleCalendarDay[];
+}
+
 export const cycleApi = {
   getCurrentCycle: (token: string) =>
-    request<CurrentCycleResponse>("/cycles/current", { token }),
+    request<CurrentCycleResponse>(`/cycles/current?local_date=${currentLocalDate()}`, { token }),
 
   getStatistics: (token: string) =>
     request<CycleStatisticsResponse>("/cycles/statistics", { token }),
@@ -335,17 +357,20 @@ export const cycleApi = {
   listPeriods: (token: string) =>
     request<PeriodLogResponse[]>("/cycles/periods", { token }),
 
+  getCalendar: (token: string, year: number, month: number) =>
+    request<CycleCalendarResponse>(`/cycles/calendar?year=${year}&month=${month}`, { token }),
+
   logPeriod: (token: string, data: { start_date: string; end_date?: string; flow?: string; notes?: string }) =>
     request<PeriodLogResponse>("/cycles/periods", {
       method: "POST",
-      body: data,
+      body: { ...data, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       token,
     }),
 
   updatePeriod: (token: string, logId: string, data: { end_date?: string | null; flow?: string; notes?: string }) =>
     request<PeriodLogResponse>(`/cycles/periods/${logId}`, {
       method: "PATCH",
-      body: data,
+      body: { ...data, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       token,
     }),
 
@@ -840,6 +865,8 @@ export interface LongitudinalTrendsResponse {
 }
 
 export interface SymptomPattern {
+  period_occurrences?: number | null;
+  periods_observed?: number | null;
   symptom_code: string;
   occurrences: number;
   confidence: "LOW" | "MEDIUM" | "HIGH" | "INSUFFICIENT_DATA";
@@ -1192,9 +1219,10 @@ export const learningApi = {
       token,
     }),
 
-  getRecommendations: (token: string, limit?: number, includeCompleted?: boolean) => {
+  getRecommendations: (token: string, limit?: number, includeCompleted?: boolean, language?: string) => {
     const qs = new URLSearchParams();
     if (limit) qs.set("limit", String(limit));
+    if (language) qs.set("language", language);
     if (includeCompleted !== undefined) qs.set("include_completed", String(includeCompleted));
     return request<RecommendationListResponse>(`/learning/recommendations?${qs.toString()}`, { token });
   },

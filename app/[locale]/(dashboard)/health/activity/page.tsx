@@ -8,9 +8,11 @@ export const metadata: Metadata = {
 
 export default function ActivityPage() {
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Activity</h2>
+    <div className="flex flex-1 flex-col gap-4 pb-8">
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#36212B] md:text-3xl">
+          Activity
+        </h1>
       </div>
       <HealthActivityDashboard />
     </div>
