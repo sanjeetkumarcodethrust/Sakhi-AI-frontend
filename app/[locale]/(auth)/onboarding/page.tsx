@@ -147,6 +147,7 @@ function OnboardingContent() {
           },
           ...(includePeriod ? { period: {
             start_date: selectedAnswers.start,
+            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             flow: selectedAnswers.flow?.toUpperCase() || "UNKNOWN",
           } } : {}),
           conditions,

@@ -265,6 +265,7 @@ export const learnApi = {
     }),
 };
 export interface CurrentCycleResponse {
+  needs_period_review?: boolean;
   current_cycle_day?: number;
   latest_period_start?: string;
   data_quality: string;
@@ -311,7 +312,7 @@ export interface MenstrualCycleResponse {
 
 export const cycleApi = {
   getCurrentCycle: (token: string) =>
-    request<CurrentCycleResponse>("/cycles/current", { token }),
+    request<CurrentCycleResponse>(`/cycles/current?local_date=${currentLocalDate()}`, { token }),
 
   getStatistics: (token: string) =>
     request<CycleStatisticsResponse>("/cycles/statistics", { token }),
@@ -325,14 +326,14 @@ export const cycleApi = {
   logPeriod: (token: string, data: { start_date: string; end_date?: string; flow?: string; notes?: string }) =>
     request<PeriodLogResponse>("/cycles/periods", {
       method: "POST",
-      body: data,
+      body: { ...data, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       token,
     }),
 
   updatePeriod: (token: string, logId: string, data: { end_date?: string | null; flow?: string; notes?: string }) =>
     request<PeriodLogResponse>(`/cycles/periods/${logId}`, {
       method: "PATCH",
-      body: data,
+      body: { ...data, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       token,
     }),
 
