@@ -12,6 +12,7 @@ const intlMiddleware = createMiddleware({
 // Routes that strictly require authentication and completed onboarding
 const PROTECTED_PATHS = [
   "/dashboard",
+  "/health/journal",
   "/health/cycle",
   "/health/tracker",
   "/health/symptoms",

@@ -130,7 +130,7 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="signature-about mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* 1. HERO SECTION (Sakhi AI aesthetic: Clean gradients, high-contrast typography, clinical authority) */}
       <section className="relative overflow-hidden rounded-3xl border border-berry/15 bg-gradient-to-br from-blush/70 via-white to-lavender/30 p-6 sm:p-12 lg:p-16 shadow-soft">
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-rose/10 blur-3xl pointer-events-none" />

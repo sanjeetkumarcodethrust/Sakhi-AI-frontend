@@ -1,5 +1,6 @@
 "use client";
 
+import { Practice } from "@/components/learning/Practice";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { learnApi, type LearningContent } from "@/lib/api";
@@ -57,6 +58,11 @@ export default function ProgressCenterPage() {
     });
   }, [token]);
 
+  useEffect(() => {
+    if (loading || window.location.hash !== "#saved") return;
+    document.getElementById("saved")?.scrollIntoView({ block: "start" });
+  }, [loading]);
+
   if (loading) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
@@ -65,10 +71,10 @@ export default function ProgressCenterPage() {
     );
   }
 
-  if (!stats) return null;
+  if (!stats) return <Practice />;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
+    <div className="signature-detail mx-auto max-w-5xl px-4 py-8 md:px-8">
       <Link href="/learn" className="mb-6 inline-flex items-center gap-1 text-sm text-berry hover:underline">
         ← Back to Learn
       </Link>
@@ -267,7 +273,8 @@ export default function ProgressCenterPage() {
         </section>
 
         {/* SAVED LEARNING */}
-        <section>
+        <section id="saved" className="scroll-mt-24">
+          <Practice savedFirst />
           <div className="mb-4 flex items-center gap-2">
             <Bookmark className="text-berry" size={20} />
             <h2 className="text-lg font-bold text-ink">Saved Learning</h2>
@@ -287,7 +294,7 @@ export default function ProgressCenterPage() {
             </div>
           ) : (
             <Card padding="md" className="text-center text-ink/60 bg-slate-50">
-              No saved learning yet. Save videos, articles, and posts you want to come back to later.
+              No saved articles or videos yet. Save videos, articles, and posts you want to come back to later.
             </Card>
           )}
         </section>

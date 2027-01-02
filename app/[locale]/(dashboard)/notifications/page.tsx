@@ -146,7 +146,7 @@ export default function NotificationsPage() {
   const getHref = (path: string) => `${prefix}${path}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:px-8">
+    <div className="signature-utility mx-auto max-w-6xl px-4 py-8 md:px-8">
       {/* Anonymous mode info notice */}
       {isAnonymous && (
         <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-berry/20 bg-blush/40 px-5 py-3 text-xs text-ink/80 backdrop-blur-sm sm:text-sm">
@@ -202,7 +202,7 @@ export default function NotificationsPage() {
         {/* Main Feed */}
         <section className="space-y-6">
           {/* Header Card */}
-          <Card className="border-berry/20 bg-gradient-to-br from-blush/70 via-white to-lavender/40" padding="lg">
+          <Card className="signature-intro-panel" padding="lg">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
               <div className="max-w-2xl">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-berry shadow-sm">

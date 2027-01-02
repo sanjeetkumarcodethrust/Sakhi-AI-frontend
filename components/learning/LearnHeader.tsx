@@ -97,7 +97,7 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
     }
   };
 
-  const userName = user?.name ? user.name.split(" ")[0] : "Ananya";
+  const userName = user?.name ? user.name.split(" ")[0] : null;
 
 
 
@@ -112,7 +112,7 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
         <div className="flex items-center gap-2">
           <button
             onClick={onOpenMobileNav}
-            className="md:hidden rounded-xl p-1.5 text-ink/70 hover:bg-white/80 hover:text-ink transition-colors"
+            className="lg:hidden rounded-xl p-1.5 text-ink/70 hover:bg-white/80 hover:text-ink transition-colors"
             aria-label="Open menu"
           >
             <Menu size={22} />
@@ -153,7 +153,7 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
       {/* Main Greeting & Subtitle */}
       <div className="relative z-10 mt-5">
         <h1 className="font-display text-2xl sm:text-3xl md:text-[34px] font-bold text-ink leading-tight tracking-tight">
-          {title || `What will you learn today, ${userName}?`}
+          {title || (userName ? `What will you learn today, ${userName}?` : "What will you learn today?")}
         </h1>
         <p className="mt-2 text-xs sm:text-sm text-ink/70 max-w-2xl leading-relaxed">
           {description || "Explore a topic, try a short lesson or pick up where you left off."}
@@ -165,7 +165,8 @@ export function LearnHeader({ onOpenMobileNav, title, description }: LearnHeader
         <div className="relative flex-1">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input
-            type="text"
+            type="search"
+            aria-label="Search learning topics"
             placeholder="Search topics (e.g. cramps, iron-rich diet, menstrual cup, PCOS symptoms)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

@@ -12,7 +12,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    "bg-gradient-to-r from-rose to-berry text-white hover:from-berry hover:to-rose shadow-sm",
+    "bg-berry text-white hover:bg-ink shadow-sm",
   secondary:
     "bg-white border border-berry/20 text-berry hover:bg-blush/60",
   ghost:

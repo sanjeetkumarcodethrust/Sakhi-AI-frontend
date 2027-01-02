@@ -1,5 +1,6 @@
 "use client";
 
+import { Practice } from "@/components/learning/Practice";
 import Link from "next/link";
 import { useEffect, useState, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
@@ -42,11 +43,25 @@ function LearnPageContent() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   const [sortBy, setSortBy] = useState<string>("recommended");
   
   const searchQuery = searchParams?.get("search") || "";
   const typeFilter = searchParams?.get("type") || "";
   const explicitLanguageFilter = searchParams?.get("language") || "";
+
+  const language = explicitLanguageFilter || locale;
+  const [ranked, setRanked] = useState<LearningContent[]>([]);
+  useEffect(() => {
+    let current = true;
+    setRanked([]);
+    if (token && sortBy === "recommended" && !searchQuery && !typeFilter) {
+      learningApi.getRecommendations(token, 12, false, language).then(res => {
+        if (current) setRanked(res.items.map(row => row.content).filter(item => item.language === language));
+      }).catch(() => {}); // Keep browsing available when ranking is offline.
+    }
+    return () => { current = false; };
+  }, [token, sortBy, language, searchQuery, typeFilter]);
 
   const fetchContent = useCallback(async (pageNum: number, isLoadMore = false) => {
     if (isLoadMore) setLoadingMore(true);
@@ -56,7 +71,7 @@ function LearnPageContent() {
       const res = await learningApi.getFeed(token || "", {
         type: typeFilter,
         search: searchQuery,
-        language: explicitLanguageFilter || undefined,
+        language: explicitLanguageFilter || locale,
         page: pageNum,
         limit: 24,
       });
@@ -79,7 +94,7 @@ function LearnPageContent() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [token, typeFilter, searchQuery, explicitLanguageFilter]);
+  }, [token, typeFilter, searchQuery, explicitLanguageFilter, locale]);
 
   // Refetch when filters or search changes
   useEffect(() => {
@@ -99,6 +114,10 @@ function LearnPageContent() {
 
   // Client-side sorting on loaded items: ALWAYS display user's selected language first (e.g. Hindi first)
   const sortedData = useMemo(() => {
+    if (sortBy === "recommended" && !searchQuery && !typeFilter && ranked.length) {
+      const ids = new Set(ranked.map(item => item.id));
+      return [...ranked, ...data.filter(item => !ids.has(item.id))];
+    }
     const items = [...data];
     const targetLang = (locale || "en").toLowerCase();
 
@@ -123,12 +142,12 @@ function LearnPageContent() {
       }
       return 0;
     });
-  }, [data, sortBy, locale]);
+  }, [data, sortBy, locale, ranked, searchQuery, typeFilter]);
 
   const isSearchingOrFiltering = !!searchQuery || !!typeFilter;
 
   return (
-    <div className="mx-auto flex max-w-[1536px] gap-8 px-4 py-6 md:px-8">
+    <div className="signature-learning mx-auto flex max-w-[1536px] gap-8 px-4 py-6 md:px-8">
       {/* Left Sidebar (Desktop) - Kept intact as requested */}
       <div className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-24">
@@ -139,7 +158,7 @@ function LearnPageContent() {
       {/* Mobile Drawer */}
       <LearnMobileDrawer 
         isOpen={mobileNavOpen} 
-        onClose={() => setMobileNavOpen(false)} 
+        onClose={closeMobileNav}
       />
 
       {/* Main Content Area */}
@@ -147,6 +166,7 @@ function LearnPageContent() {
         {/* Grounded Health Sanctuary Hero Banner */}
         <LearnHeader onOpenMobileNav={() => setMobileNavOpen(true)} />
         
+        {!typeFilter && <Practice language={language} search={searchQuery} />}
         {!isSearchingOrFiltering && (
           <>
             {/* Continue Your Journey & Weekly Rhythm (Dual-card Stitch row) */}
@@ -257,7 +277,7 @@ function LearnPageContent() {
                   onChange={(e) => setSortBy(e.target.value)}
                   className="appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3.5 pr-8 text-xs font-semibold text-slate-700 shadow-2xs outline-none transition-all hover:border-slate-300 focus:border-berry focus:ring-1 focus:ring-berry/20"
                 >
-                  <option value="recommended">Sort by: Recommended for you</option>
+                  <option value="recommended">{ranked.length ? "Sort by: Recommended for you" : "Sort by: Default"}</option>
                   <option value="newest">Sort by: Most Recent</option>
                   <option value="duration">Sort by: Quick Reads</option>
                   <option value="az">Sort by: Alphabetical (A-Z)</option>

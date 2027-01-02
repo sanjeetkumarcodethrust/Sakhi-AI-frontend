@@ -193,8 +193,8 @@ export default function AdminLearningPage() {
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <table className="min-w-full divide-y divide-slate-100">
+          <div className="overflow-x-auto rounded-2xl border border-peach bg-paper shadow-sm" tabIndex={0} role="region" aria-label="Learning content table">
+            <table className="min-w-[44rem] w-full divide-y divide-slate-100">
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">

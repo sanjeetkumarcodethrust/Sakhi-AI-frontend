@@ -64,7 +64,7 @@ export function CalculatorLayout({
   };
 
   return (
-    <div className="min-h-screen bg-cream/60 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="signature-detail min-h-screen bg-cream/60 py-8 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs font-medium text-ink/60">

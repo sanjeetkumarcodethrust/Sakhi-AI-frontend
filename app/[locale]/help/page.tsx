@@ -61,10 +61,10 @@ export default function HelpPage() {
   }>;
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 md:px-8" tabIndex={-1}>
+    <main id="main-content" className="signature-utility mx-auto max-w-6xl px-4 py-8 md:px-8" tabIndex={-1}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
         <section className="space-y-6">
-          <Card padding="lg" className="border-berry/20 bg-gradient-to-br from-blush/70 via-white to-lavender/40" glass>
+          <Card padding="lg" className="signature-intro-panel" glass>
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-berry">
                 <span className="flex h-2 w-2 rounded-full bg-rose" />

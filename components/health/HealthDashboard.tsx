@@ -1,28 +1,36 @@
 "use client";
 import { localDate } from "@/lib/local-date";
 
-import { useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
+import { ArrowUpRight, CalendarDays, ClipboardCheck, Settings2, Utensils } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
-import { type WellnessDashboardResponse, nutritionApi, type NutritionFacts } from "@/lib/api";
+import { type WellnessDashboardResponse, nutritionApi, type NutritionFacts, request } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
-import { WellnessDashboardHeader } from "./dashboard/WellnessDashboardHeader";
+import styles from "./Today.module.css";
 import { TodayCheckInCard } from "./dashboard/TodayCheckInCard";
 import { CycleSnapshotCard } from "./dashboard/CycleSnapshotCard";
 import { WellnessTrendsCard } from "./longitudinal/WellnessTrendsCard";
 import { SymptomPatternsCard } from "./longitudinal/SymptomPatternsCard";
 import { MyWellnessPlanCard } from "./wellness_plans/MyWellnessPlanCard";
 import { SymptomsSnapshotCard } from "./dashboard/SymptomsSnapshotCard";
-import { MoodEnergyCard } from "./dashboard/MoodEnergyCard";
+
 import { TrackingStatus } from "./dashboard/TrackingStatus";
 import { NutritionSnapshotCard } from "./dashboard/NutritionSnapshotCard";
 import { ActivityTodayCard } from "./activity/ActivityTodayCard";
 import { EnergyOverviewCard } from "./energy/EnergyOverviewCard";
-import { Card } from "@/components/ui/Card";
 import Link from "next/link";
 import { energyApi, type EnergySummaryResponse } from "@/lib/api";
 import { AnonymousBanner } from "@/components/privacy/AnonymousBanner";
+import { PersonalHealthTrack, type HubJournal } from "./PersonalHealthTrack";
+import { DailyStories } from "./DailyStories";
+import { HealthLearningSpotlight } from "./HealthLearningSpotlight";
 
-const COMING_SOON_MODULES: { icon: string; key: string; label: string }[] = [];
+const healthLinks = [
+  { href: "/health/check-in", label: "Check-in", hindi: "चेक-इन", Icon: ClipboardCheck },
+  { href: "/health/cycle", label: "Cycle", hindi: "मासिक चक्र", Icon: CalendarDays },
+  { href: "/health/nutrition", label: "Nutrition", hindi: "पोषण", Icon: Utensils },
+  { href: "/profile", label: "Profile", hindi: "प्रोफ़ाइल", Icon: Settings2 },
+];
 
 interface Props {
   data: WellnessDashboardResponse;
@@ -30,7 +38,8 @@ interface Props {
 }
 
 export function HealthDashboard({ data, children }: Props) {
-  const t = useTranslations("HealthProfile");
+  const locale = useLocale();
+  const isHindi = locale === "hi";
   const { token } = useAuthStore();
 
   // Nutrition snapshot state
@@ -52,6 +61,21 @@ export function HealthDashboard({ data, children }: Props) {
   }, [token]);
 
   const [energySummary, setEnergySummary] = useState<EnergySummaryResponse | null>(null);
+  const [journal, setJournal] = useState<HubJournal | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setJournal(null);
+    setFailed(false);
+    if (!token) return;
+    request<HubJournal>("/journal", { token })
+      .then(result => {
+        if (active && useAuthStore.getState().token === token) setJournal(result);
+      })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [token, retry]);
 
   const fetchEnergy = useCallback(() => {
     if (!token) return;
@@ -65,101 +89,57 @@ export function HealthDashboard({ data, children }: Props) {
     fetchEnergy();
   }, [fetchEnergy]);
 
-  const isCycleTrackingEnabled = data.tracking_status.cycle_status !== "Not Tracked";
-
+  const goal = journal?.setup?.goal;
+  const showCycle = data.tracking_status.cycle_status !== "Not Tracked" && goal !== "Track pregnancy";
+  const nutritionFirst = goal === "Weight & nutrition";
+  const nutrition = <NutritionSnapshotCard total={nutritionTotal} foodsCount={nutritionCount} loading={nutritionLoading} />;
+  const cycleFirst = goal === "Period & cycle" || goal === "Trying to conceive";
+  const today = <TodayCheckInCard today={data.today} />;
+  const cycle = showCycle && <CycleSnapshotCard cycle={data.cycle} isCycleTrackingEnabled />;
   return (
-    <div className="flex flex-col gap-6 py-6">
+    <div className="signature-health-dashboard flex flex-col gap-5 pb-6">
       <AnonymousBanner />
-      <WellnessDashboardHeader profile={data.profile} />
-
-      <div className={isCycleTrackingEnabled ? "grid gap-5 lg:grid-cols-2" : ""}>
-        {isCycleTrackingEnabled && (
-          <CycleSnapshotCard cycle={data.cycle} isCycleTrackingEnabled={isCycleTrackingEnabled} />
-        )}
-        <div className="flex flex-col gap-5">
-          <TodayCheckInCard today={data.today} />
-          <MoodEnergyCard today={data.today} />
-        </div>
-      </div>
+      {journal || failed ? <PersonalHealthTrack journal={journal} data={data}
+        foodCount={nutritionTotal ? nutritionCount : null} failed={failed} retry={() => setRetry(n => n+1)} />
+        : <div className="animate-pulse rounded-3xl bg-peach/40 h-64" role="status" aria-label="Loading your day" />}
+      {journal && <DailyStories journal={journal} data={data} foods={nutritionTotal ? nutritionCount : null}
+        onSave={hub => setJournal(current => current ? { ...current, hub } : null)} />}
+      {nutritionFirst && nutrition}
+      {cycleFirst && cycle}
+      {today}
+      <HealthLearningSpotlight goal={goal} cycleDay={data.cycle.cycle_day} pregnancyWeek={journal?.timeline?.week}
+        recentLogKinds={journal?.entries.filter(e => e.day === data.date).map(e => e.kind).sort().join(",")} />
       {children}
-      <MyWellnessPlanCard />
-      <SymptomsSnapshotCard today={data.today} />
-      
-      <WellnessTrendsCard />
-      <SymptomPatternsCard />
-      <TrackingStatus status={data.tracking_status} />
-
-      {/* Health Hub Modules (Quick Links) */}
-      <div className="mt-2">
-        <h3 className="mb-3 text-sm font-medium text-ink/60 uppercase tracking-wide">
-          Explore Health Hub
-        </h3>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Link href="/health/check-in" className="block h-full">
-            <Card padding="md" className="flex flex-col items-center justify-center gap-2 text-center hover:bg-peach/5 transition-colors h-full border border-peach/20 bg-white">
-              <span className="text-2xl" aria-hidden="true">📝</span>
-              <span className="text-sm font-medium text-ink">Check-in</span>
-            </Card>
-          </Link>
-          
-          <Link href="/health/cycle" className="block h-full">
-            <Card padding="md" className="flex flex-col items-center justify-center gap-2 text-center hover:bg-peach/5 transition-colors h-full border border-peach/20 bg-white">
-              <span className="text-2xl" aria-hidden="true">🌸</span>
-              <span className="text-sm font-medium text-ink">Cycle</span>
-            </Card>
-          </Link>
-          
-          <Link href="/health/nutrition" className="block h-full">
-            <Card padding="md" className="flex flex-col items-center justify-center gap-2 text-center hover:bg-peach/5 transition-colors h-full border border-peach/20 bg-white">
-              <span className="text-2xl" aria-hidden="true">🥗</span>
-              <span className="text-sm font-medium text-ink">Nutrition</span>
-            </Card>
-          </Link>
-
-          <Link href="/profile" className="block h-full">
-            <Card padding="md" className="flex flex-col items-center justify-center gap-2 text-center hover:bg-peach/5 transition-colors h-full border border-peach/20 bg-white">
-              <span className="text-2xl" aria-hidden="true">⚙️</span>
-              <span className="text-sm font-medium text-ink">Settings</span>
-            </Card>
-          </Link>
+      <details className={styles.section} open={nutritionFirst}>
+        <summary>{isHindi ? "खानपान और गतिविधि" : "Food & movement"}</summary>
+        {!nutritionFirst && nutrition}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <ActivityTodayCard token={token || ""} summary={energySummary?.activity_summary || null} onActivityLogged={fetchEnergy} />
+          <EnergyOverviewCard summary={energySummary} />
         </div>
-      </div>
-      
-      {/* Nutrition Snapshot */}
-      <NutritionSnapshotCard
-        total={nutritionTotal}
-        foodsCount={nutritionCount}
-        loading={nutritionLoading}
-      />
+      </details>
+      <details className={styles.section} open={cycleFirst || goal === "Understand discharge"}>
+        <summary>{isHindi ? "लक्षण और रुझान" : "Symptoms & patterns"}</summary>
+        {!cycleFirst && cycle}
+        <SymptomsSnapshotCard today={data.today} />
+        <WellnessTrendsCard />
+        <SymptomPatternsCard />
+      </details>
+      <details className={styles.section}>
+        <summary>{isHindi ? "मेरी योजना और ट्रैकिंग" : "My plan & tracking"}</summary>
+        <MyWellnessPlanCard />
+        <TrackingStatus status={data.tracking_status} />
+      </details>
+      <nav aria-label={isHindi ? "स्वास्थ्य टूल" : "Health tools"} className="signature-health-links">
+        {healthLinks.map(({ href, label, hindi, Icon }) => (
+          <Link key={href} href={locale === "en" ? href : `/${locale}${href}`}>
+            <Icon aria-hidden="true" size={21} />
+            <span>{isHindi ? hindi : label}</span>
+            <ArrowUpRight className="ml-auto" aria-hidden="true" size={15} />
+          </Link>
+        ))}
+      </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <ActivityTodayCard
-          token={token || ""}
-          summary={energySummary?.activity_summary || null}
-          onActivityLogged={() => {
-            fetchEnergy();
-          }}
-        />
-        <EnergyOverviewCard summary={energySummary} />
-      </div>
-
-      {/* Coming Soon Features */}
-      {COMING_SOON_MODULES.length > 0 && (
-        <div className="mt-2">
-          <h3 className="mb-3 text-sm font-medium text-ink/60 uppercase tracking-wide">
-            {t("dashboard.comingSoon", { fallback: "Features coming soon" })}
-          </h3>
-          <div className="grid grid-cols-2 gap-3">
-            {COMING_SOON_MODULES.map((mod) => (
-              <Card key={mod.key} padding="md" className="flex flex-col items-center gap-2 text-center opacity-60 bg-gray-50/50">
-                <span className="text-2xl" aria-hidden="true">{mod.icon}</span>
-                <span className="text-sm font-medium text-ink">{mod.label}</span>
-                <span className="text-xs text-ink/40">Coming Soon</span>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -105,13 +105,14 @@ export function LanguageSelector({ className = "", compact = false }: LanguageSe
         ].join(" ")}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
+        aria-label={`Select language: ${currentOption.native}`}
         title="Select Language / भाषा चुनें"
       >
         <Globe className="h-3.5 w-3.5 text-berry" />
-        <span className="font-medium">
+        <span className="signature-language-label font-medium">
           {compact ? currentOption.code.toUpperCase() : currentOption.native}
         </span>
-        <ChevronDown className="h-3 w-3 text-ink/40 transition-transform duration-200" style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />
+        <ChevronDown className="signature-language-chevron h-3 w-3 text-ink/40 transition-transform duration-200" style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />
       </button>
 
       {isOpen && (
