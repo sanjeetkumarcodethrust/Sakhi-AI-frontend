@@ -3,6 +3,7 @@
 import { useLanguageSwitch } from "@/hooks/useLanguageSwitch";
 import { useLocale, useTranslations } from "next-intl";
 import React, { useState } from "react";
+import { LocalizedLink } from "@/lib/navigation";
 import Link from "next/link";
 import {
   Shield,
@@ -186,44 +187,44 @@ export function AppFooter() {
             </h3>
             <ul className="space-y-2 text-slate-400">
               <li>
-                <Link href="/tools/period-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/period-calculator" className="hover:text-white transition-colors">
                   {t("period")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools/ovulation-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/ovulation-calculator" className="hover:text-white transition-colors">
                   {t("ovulation")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools/due-date-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/due-date-calculator" className="hover:text-white transition-colors">
                   {t("due")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools/menstrual-cycle-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/menstrual-cycle-calculator" className="hover:text-white transition-colors">
                   {t("rhythm")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools/implantation-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/implantation-calculator" className="hover:text-white transition-colors">
                   {t("implantation")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools/hcg-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/hcg-calculator" className="hover:text-white transition-colors">
                   {t("hcg")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools/pregnancy-weeks-to-months-calculator" className="hover:text-white transition-colors">
+                <LocalizedLink href="/tools/pregnancy-weeks-to-months-calculator" className="hover:text-white transition-colors">
                   {t("weeks")}
-                </Link>
+                </LocalizedLink>
               </li>
               <li>
-                <Link href="/tools" className="text-teal-300 hover:text-white transition-colors font-medium">
+                <LocalizedLink href="/tools" className="text-teal-300 hover:text-white transition-colors font-medium">
                   {t("allTools")}
-                </Link>
+                </LocalizedLink>
               </li>
             </ul>
           </div>
