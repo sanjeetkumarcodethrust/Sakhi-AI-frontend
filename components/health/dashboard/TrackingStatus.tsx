@@ -38,18 +38,6 @@ export function TrackingStatus({ status }: Props) {
           <span>{t("symptoms", { fallback: "Symptoms" })}</span>
         </div>
       </div>
-      
-      <div className="mt-4 pt-3 border-t border-ink/5">
-        <span className="block text-xs text-ink/50 uppercase mb-2">{t("notLogged", { fallback: "Not logged:" })}</span>
-        <div className="space-y-1 text-sm text-ink/40">
-          <div className="flex items-center gap-2">
-            <span>○</span> <span>{t("nutrition", { fallback: "Nutrition — Coming soon" })}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span>○</span> <span>{t("activity", { fallback: "Activity — Coming soon" })}</span>
-          </div>
-        </div>
-      </div>
     </Card>
   );
 }

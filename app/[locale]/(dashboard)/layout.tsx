@@ -14,10 +14,10 @@ export default function DashboardLayout({
 }) {
   return (
     <NotificationEngineProvider>
-      <div className="min-h-screen flex flex-col">
+      <div className="flex min-h-dvh flex-col bg-[#fcfaf5]">
         <AnonymousTrialBanner />
         <AppNav />
-        <main id="main-content" className="flex-1 pb-20 lg:pb-0" tabIndex={-1}>
+        <main id="main-content" className="flex flex-1 flex-col" tabIndex={-1}>
           {children}
         </main>
         <AppFooter />

@@ -12,7 +12,7 @@ import { useAuthStore } from "@/lib/auth-store";
 export interface InitialCheckInData {
   mood?: { mood_code: string };
   energy?: { energy_level: string };
-  symptoms?: Array<{ symptom_code: string; category: string; severity: string }>;
+  symptoms?: Array<{ id: string; updated_at: string; symptom_code: string; category: string; severity: string }>;
 }
 
 interface Props {
@@ -33,8 +33,9 @@ export function DailyCheckIn({ onSuccess, onCancel, initialData, date }: Props) 
   // Form State
   const [mood, setMood] = useState<string | undefined>(initialData?.mood?.mood_code);
   const [energy, setEnergy] = useState<string | undefined>(initialData?.energy?.energy_level);
-  const [symptoms, setSymptoms] = useState<Array<{ symptom_code: string; category: string; severity: string }>>(
+  const [symptoms, setSymptoms] = useState<Array<{ id?: string; symptom_code: string; category: string; severity: string }>>(
     initialData?.symptoms?.map((s) => ({
+      id: s.id,
       symptom_code: s.symptom_code,
       category: s.category,
       severity: s.severity,
@@ -50,14 +51,22 @@ export function DailyCheckIn({ onSuccess, onCancel, initialData, date }: Props) 
     try {
       if (!token) throw new Error("unauthorized");
 
+      const previous = initialData?.symptoms ?? [];
+      const changes = [];
+      for (const item of previous) {
+        const next = symptoms.find(s => s.id === item.id) ??
+          symptoms.find(s => !s.id && s.symptom_code === item.symptom_code);
+        const ref = { id: item.id, updated_at: item.updated_at };
+        if (!next) changes.push({ ...ref, remove: true });
+        else if (item.severity !== next.severity) changes.push({ ...ref, severity: next.severity });
+      }
       const payload = {
         log_date: today,
-        mood: mood ? { mood_code: mood, intensity: "MEDIUM", log_date: today } : undefined,
-        energy: energy ? { energy_level: energy, log_date: today } : undefined,
-        symptoms: symptoms.map(s => ({
-          ...s,
-          start_date: today,
-        })),
+        mood: mood && mood !== initialData?.mood?.mood_code ? { mood_code: mood, log_date: today } : undefined,
+        energy: energy && energy !== initialData?.energy?.energy_level ? { energy_level: energy, log_date: today } : undefined,
+        symptoms: symptoms.filter(s => !previous.some(item => item.symptom_code === s.symptom_code))
+          .map(s => ({ ...s, start_date: today })),
+        symptom_changes: changes,
       };
 
       await wellnessApi.submitCheckIn(token, payload);
@@ -116,7 +125,7 @@ export function DailyCheckIn({ onSuccess, onCancel, initialData, date }: Props) 
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={loading || (!mood && !energy && symptoms.length === 0)}
+          disabled={loading || (!mood && !energy && symptoms.length === 0 && !initialData?.symptoms?.length)}
           className="flex-1 bg-berry text-white py-3 rounded-lg font-medium hover:bg-berry/90 transition-colors disabled:opacity-50 flex justify-center items-center"
         >
           {loading ? t("saving") : t("save")}

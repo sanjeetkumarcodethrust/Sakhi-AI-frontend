@@ -8,9 +8,10 @@ interface Props {
   onSubmit: (date: string) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
+  initialDate?: string;
 }
 
-export function PeriodLogForm({ onSubmit, onCancel, isLoading }: Props) {
+export function PeriodLogForm({ onSubmit, onCancel, isLoading, initialDate }: Props) {
   const t = useTranslations("CycleTracker.logForm");
   
   // Format today as YYYY-MM-DD for the date input default
@@ -20,7 +21,7 @@ export function PeriodLogForm({ onSubmit, onCancel, isLoading }: Props) {
   const dd = String(today.getDate()).padStart(2, '0');
   const todayStr = `${yyyy}-${mm}-${dd}`;
 
-  const [startDate, setStartDate] = useState(todayStr);
+  const [startDate, setStartDate] = useState(initialDate ?? todayStr);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: FormEvent) => {
